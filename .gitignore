@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+
+# Swift Package Manager
+.build/
+.swiftpm/
+MacDynPaperKit/.build/
+MacDynPaperKit/.swiftpm/
+
+# Local signing (team ID), see Config/Signing.xcconfig
+*.local.xcconfig
+
+# Test results
+*.xcresult
+
+# Claude Code local settings
+.claude/settings.local.json

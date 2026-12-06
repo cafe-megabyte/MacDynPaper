@@ -1,0 +1,345 @@
+import Foundation
+
+/// File-system storage for projects, settings and output files (PLAN §6).
+///
+/// Stateless apart from its root URL, so it can be used from any thread. Callers must not
+/// mutate the same project concurrently.
+public struct ProjectStore: Sendable {
+    public enum StoreError: Error, CustomStringConvertible {
+        case notFound(UUID)
+        case noImages
+        case unreadableImage(String)
+
+        public var description: String {
+            switch self {
+            case .notFound(let id): "project \(id) not found"
+            case .noImages: "no images"
+            case .unreadableImage(let name): "\(name) is not a readable image"
+            }
+        }
+    }
+
+    public let root: URL
+
+    public static var defaultRoot: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("MacDynPaper", isDirectory: true)
+    }
+
+    public init(root: URL = ProjectStore.defaultRoot) {
+        self.root = root
+    }
+
+    public var projectsDirectory: URL { root.appendingPathComponent("Projects", isDirectory: true) }
+    public var outputDirectory: URL { root.appendingPathComponent("Output", isDirectory: true) }
+    public var settingsURL: URL { root.appendingPathComponent("settings.json") }
+
+    public func folder(for id: UUID) -> URL {
+        projectsDirectory.appendingPathComponent("\(id.uuidString).dynpaper", isDirectory: true)
+    }
+
+    public func manifestURL(for id: UUID) -> URL { folder(for: id).appendingPathComponent("project.json") }
+    public func masterURL(for id: UUID) -> URL { folder(for: id).appendingPathComponent("Build/master.heic") }
+    public func importedSourceURL(for id: UUID) -> URL { folder(for: id).appendingPathComponent("Source/imported.heic") }
+    public func imagesDirectory(for id: UUID) -> URL { folder(for: id).appendingPathComponent("Images", isDirectory: true) }
+    public func thumbnailURL(for entryID: UUID, in projectID: UUID) -> URL {
+        folder(for: projectID).appendingPathComponent("Thumbs/\(entryID.uuidString).jpg")
+    }
+
+    public func sourceURL(of entry: ImageEntry, in projectID: UUID) -> (url: URL, index: Int) {
+        switch entry.source {
+        case .imported(let index): (importedSourceURL(for: projectID), index)
+        case .file(let name): (imagesDirectory(for: projectID).appendingPathComponent(name), 0)
+        case .fileImage(let name, let index): (imagesDirectory(for: projectID).appendingPathComponent(name), index)
+        }
+    }
+
+    // MARK: - Settings
+
+    public func loadSettings() -> AppSettings {
+        guard let data = try? Data(contentsOf: settingsURL),
+              let settings = try? Self.decoder.decode(AppSettings.self, from: data) else { return AppSettings() }
+        return settings
+    }
+
+    public func saveSettings(_ settings: AppSettings) throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Self.encoder.encode(settings).write(to: settingsURL, options: .atomic)
+    }
+
+    // MARK: - Projects
+
+    public func listProjects() -> [WallpaperProject] {
+        let fm = FileManager.default
+        guard let folders = try? fm.contentsOfDirectory(at: projectsDirectory, includingPropertiesForKeys: nil) else { return [] }
+        return folders
+            .filter { $0.pathExtension == "dynpaper" }
+            .compactMap { try? Self.decoder.decode(WallpaperProject.self, from: Data(contentsOf: $0.appendingPathComponent("project.json"))) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    public func load(_ id: UUID) throws -> WallpaperProject {
+        guard let data = try? Data(contentsOf: manifestURL(for: id)) else { throw StoreError.notFound(id) }
+        return try Self.decoder.decode(WallpaperProject.self, from: data)
+    }
+
+    public func save(_ project: WallpaperProject) throws {
+        let folder = folder(for: project.id)
+        for sub in ["Build", "Images", "Source", "Thumbs"] {
+            try FileManager.default.createDirectory(at: folder.appendingPathComponent(sub), withIntermediateDirectories: true)
+        }
+        try Self.encoder.encode(project).write(to: manifestURL(for: project.id), options: .atomic)
+    }
+
+    public func createEmpty(name: String) throws -> WallpaperProject {
+        let project = WallpaperProject(name: name)
+        try save(project)
+        return project
+    }
+
+    /// Moves the project folder to the Trash.
+    public func delete(_ id: UUID) throws {
+        try FileManager.default.trashItem(at: folder(for: id), resultingItemURL: nil)
+    }
+
+    public func duplicate(_ id: UUID, name: String) throws -> WallpaperProject {
+        var project = try load(id)
+        let oldFolder = folder(for: id)
+        project.id = UUID()
+        project.name = name
+        // `copyItem` clones on APFS, so this costs no space.
+        try FileManager.default.copyItem(at: oldFolder, to: folder(for: project.id))
+        try save(project)
+        return project
+    }
+
+    // MARK: - Import
+
+    /// Imports a dynamic wallpaper. The source is cloned (or copied) and never modified;
+    /// the master is a clone of that copy, so nothing is re-encoded (PLAN §8.3).
+    public func importWallpaper(from source: URL, name: String) throws -> (WallpaperProject, Importer.Result) {
+        let reader = try HEICReader(url: source)
+        guard let metadata = reader.desktopMetadata() else { throw Importer.ImportError.noDynamicMetadata }
+        let result = try Importer.phases(for: metadata, imageCount: reader.imageCount)
+
+        var project = WallpaperProject(name: name)
+        project.importedFrom = source.lastPathComponent
+        project.pixelSize = reader.pixelSize(at: 0)
+        var lightID: UUID?, darkID: UUID?
+        for item in result.items {
+            let entry = ImageEntry(source: .imported(index: item.index), masterIndex: item.index, phase: item.phase,
+                                   original: item.original)
+            project.entries.append(entry)
+            if item.index == result.appearance?.light, lightID == nil { lightID = entry.id }
+            if item.index == result.appearance?.dark, darkID == nil { darkID = entry.id }
+        }
+        project.lightEntryID = lightID
+        project.darkEntryID = darkID
+
+        try save(project)
+        do {
+            try Self.cloneWritable(source, to: importedSourceURL(for: project.id))
+            try Self.cloneWritable(importedSourceURL(for: project.id), to: masterURL(for: project.id))
+            project.masterIsCurrent = true
+            try save(project)
+        } catch {
+            try? FileManager.default.removeItem(at: folder(for: project.id))
+            throw error
+        }
+        return (project, result)
+    }
+
+    // MARK: - Editing
+
+    /// Copies images byte-identically into the project and places them per PLAN §6.5.
+    public func addImages(_ urls: [URL], to id: UUID, day: SolarDay?) throws -> WallpaperProject {
+        var project = try load(id)
+        let readers = try urls.map { url -> (URL, HEICReader) in
+            guard let reader = try? HEICReader(url: url) else { throw StoreError.unreadableImage(url.lastPathComponent) }
+            return (url, reader)
+        }
+        guard !readers.isEmpty else { throw StoreError.noImages }
+        let sorted = readers.sorted { $0.0.lastPathComponent.localizedStandardCompare($1.0.lastPathComponent) == .orderedAscending }
+        let phases = PhaseRules.defaultPhases(count: sorted.count, existing: project.entries.map(\.phase), day: day)
+        for ((url, reader), phase) in zip(sorted, phases) {
+            if project.pixelSize == nil { project.pixelSize = reader.pixelSize(at: 0) }
+            let name = try copyIntoImages(url, project: id)
+            project.entries.append(ImageEntry(source: .file(name: name), phase: phase))
+        }
+        project.masterIsCurrent = false
+        project.revision += 1
+        try save(project)
+        return project
+    }
+
+    /// Adds every image of a dynamic wallpaper as a single image (PLAN §12, drag and drop).
+    /// The file is cloned once into `Images/`; each image keeps the phase it has in the file
+    /// unless that is within ``PhaseRules/minimumSpacing`` of another image on `day`, in which
+    /// case it goes into the largest gap. Images the metadata doesn't reference are placed
+    /// like newly added ones.
+    public func extractImages(from url: URL, into id: UUID, day: SolarDay?) throws -> WallpaperProject {
+        var project = try load(id)
+        let reader = try HEICReader(url: url)
+        guard let metadata = reader.desktopMetadata() else { throw Importer.ImportError.noDynamicMetadata }
+        let result = try Importer.phases(for: metadata, imageCount: reader.imageCount)
+        let name = try copyIntoImages(url, project: id)
+        if project.pixelSize == nil { project.pixelSize = reader.pixelSize(at: 0) }
+
+        func collides(_ phase: SolarPhase) -> Bool {
+            guard let day, let t = day.time(for: phase) else { return false }
+            return project.entries.contains { other in
+                guard let u = day.time(for: other.phase) else { return false }
+                return abs(t.timeIntervalSince(u)) < PhaseRules.minimumSpacing
+            }
+        }
+        func place(_ index: Int, preferred: SolarPhase?) {
+            let phase = preferred.flatMap { collides($0) ? nil : $0 }
+                ?? PhaseRules.defaultPhases(count: 1, existing: project.entries.map(\.phase), day: day)[0]
+            project.entries.append(ImageEntry(source: .fileImage(name: name, index: index), phase: phase))
+        }
+        var seen = Set<Int>()
+        for item in result.items where seen.insert(item.index).inserted {
+            place(item.index, preferred: item.phase)
+        }
+        for index in 0 ..< reader.imageCount where !seen.contains(index) {
+            place(index, preferred: nil)
+        }
+        project.masterIsCurrent = false
+        project.revision += 1
+        try save(project)
+        return project
+    }
+
+    public func replaceImage(of entryID: UUID, with url: URL, in id: UUID) throws -> WallpaperProject {
+        var project = try load(id)
+        guard let i = project.entries.firstIndex(where: { $0.id == entryID }) else { throw StoreError.notFound(entryID) }
+        guard (try? HEICReader(url: url)) != nil else { throw StoreError.unreadableImage(url.lastPathComponent) }
+        let old = project.entries[i]
+        let name = try copyIntoImages(url, project: id)
+        removeFileIfUnused(old, in: project, id: id)
+        project.entries[i].source = .file(name: name)
+        project.entries[i].masterIndex = nil
+        try? FileManager.default.removeItem(at: thumbnailURL(for: entryID, in: id))
+        project.masterIsCurrent = false
+        project.revision += 1
+        try save(project)
+        return project
+    }
+
+    public func removeEntry(_ entryID: UUID, from id: UUID) throws -> WallpaperProject {
+        var project = try load(id)
+        guard let entry = project.entry(entryID) else { throw StoreError.notFound(entryID) }
+        project.entries.removeAll { $0.id == entryID }
+        removeFileIfUnused(entry, in: project, id: id)
+        try? FileManager.default.removeItem(at: thumbnailURL(for: entryID, in: id))
+        if project.lightEntryID == entryID { project.lightEntryID = nil }
+        if project.darkEntryID == entryID { project.darkEntryID = nil }
+        // Removing an image only drops its metadata point; the master stays usable.
+        project.revision += 1
+        try save(project)
+        return project
+    }
+
+    public func update(_ id: UUID, _ change: (inout WallpaperProject) throws -> Void) throws -> WallpaperProject {
+        var project = try load(id)
+        try change(&project)
+        project.revision += 1
+        try save(project)
+        return project
+    }
+
+    private func copyIntoImages(_ url: URL, project id: UUID) throws -> String {
+        let ext = url.pathExtension.isEmpty ? "img" : url.pathExtension.lowercased()
+        let name = "\(UUID().uuidString).\(ext)"
+        try FileManager.default.createDirectory(at: imagesDirectory(for: id), withIntermediateDirectories: true)
+        try Self.cloneWritable(url, to: imagesDirectory(for: id).appendingPathComponent(name))
+        return name
+    }
+
+    /// Clones (APFS) or copies a file and makes the copy writable by the user. Copies keep
+    /// the source's permissions, and a read-only source would make the copy unpatchable.
+    public static func cloneWritable(_ source: URL, to destination: URL) throws {
+        let fm = FileManager.default
+        try fm.copyItem(at: source, to: destination)
+        try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: destination.path)
+    }
+
+    private func removeFileIfUnused(_ entry: ImageEntry, in project: WallpaperProject, id: UUID) {
+        guard let name = Self.imagesFileName(of: entry.source),
+              !project.entries.contains(where: { $0.id != entry.id && Self.imagesFileName(of: $0.source) == name })
+        else { return }
+        try? FileManager.default.removeItem(at: imagesDirectory(for: id).appendingPathComponent(name))
+    }
+
+    private static func imagesFileName(of source: ImageEntry.Source) -> String? {
+        switch source {
+        case .imported: nil
+        case .file(let name), .fileImage(let name, _): name
+        }
+    }
+
+    // MARK: - Build
+
+    /// Re-encodes the master from all entries (PLAN §8.1). Every entry gets a new `masterIndex`.
+    public func rebuildMaster(_ id: UUID, progress: (Int, Int) -> Void = { _, _ in }) throws -> WallpaperProject {
+        var project = try load(id)
+        guard let pixelSize = project.pixelSize, !project.entries.isEmpty else { throw StoreError.noImages }
+        let entries = project.sortedEntries
+        // Placeholder metadata; the daily update writes the real values.
+        let placeholder = DesktopMetadata.encodeSolar(
+            appearance: Appearance(light: 0, dark: 0),
+            points: entries.indices.map { SolarPoint(altitude: 0, azimuth: 0, index: $0) })
+
+        let temp = folder(for: id).appendingPathComponent("Build/master-\(UUID().uuidString).heic")
+        var readers: [URL: HEICReader] = [:]
+        do {
+            try HEICBuilder.build(to: temp, count: entries.count, pixelSize: pixelSize, solarBase64: placeholder, image: { i in
+                let (url, index) = sourceURL(of: entries[i], in: id)
+                if readers[url] == nil { readers[url] = try HEICReader(url: url) }
+                return try readers[url]!.image(at: index)
+            }, progress: { progress($0, entries.count) })
+            _ = try FileManager.default.replaceItemAt(masterURL(for: id), withItemAt: temp)
+        } catch {
+            try? FileManager.default.removeItem(at: temp)
+            throw error
+        }
+
+        for (newIndex, entry) in entries.enumerated() {
+            if let i = project.entries.firstIndex(where: { $0.id == entry.id }) {
+                project.entries[i].masterIndex = newIndex
+            }
+        }
+        project.masterIsCurrent = true
+        project.revision += 1
+        try save(project)
+        return project
+    }
+
+    // MARK: - Thumbnails
+
+    /// Returns the cached thumbnail, generating it if needed.
+    public func thumbnail(for entry: ImageEntry, in projectID: UUID) -> URL? {
+        let url = thumbnailURL(for: entry.id, in: projectID)
+        if FileManager.default.fileExists(atPath: url.path) { return url }
+        let (source, index) = sourceURL(of: entry, in: projectID)
+        guard let reader = try? HEICReader(url: source), let data = reader.thumbnailJPEG(at: index) else { return nil }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+        return url
+    }
+
+    // MARK: - Coding
+
+    static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }()
+
+    static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+}

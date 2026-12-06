@@ -1,0 +1,16 @@
+// Code signing for the MacDynPaper app target.
+//
+// Without further setup the app is signed to run locally on this Mac only, with no team.
+// For signing with your own Apple Developer team, copy Signing.local.xcconfig.example to
+// Signing.local.xcconfig (ignored by git) and fill it in.
+//
+// Don't pick a team in Xcode's "Signing & Capabilities" tab: Xcode then writes it into
+// project.pbxproj, which is shared.
+
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM =
+PROVISIONING_PROFILE_SPECIFIER =
+PRODUCT_BUNDLE_IDENTIFIER = de.cafe-megabyte.MacDynPaper
+
+#include? "Signing.local.xcconfig"

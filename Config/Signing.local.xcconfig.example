@@ -1,0 +1,9 @@
+// Copy this file to Signing.local.xcconfig (ignored by git) and fill in your team ID
+// (developer.apple.com → Membership, or Xcode → Settings → Accounts).
+
+CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM = ABCDE12345
+
+// If Xcode reports that the bundle ID is not available for your team, use your own:
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.MacDynPaper

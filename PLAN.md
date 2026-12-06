@@ -1,0 +1,628 @@
+# MacDynPaper — Design
+
+The design of MacDynPaper 1.0: what it does, how and why. The code refers to its sections
+as `PLAN §…`. For an overview, see [README.md](README.md).
+
+## 1. Problem
+
+macOS dynamic wallpapers (`apple_desktop:solar`) store, for every image, the sun position
+(altitude `a`, azimuth `z`) at which that image should be shown. macOS computes a sun position
+and shows the stored image that matches it: the image of **nearest altitude** in the current
+half of the day, for the real sun at the Mac's location **when macOS knows it**, otherwise
+for the sun at **latitude 0° on the time-zone meridian** (§13 R1, R6).
+
+The stored positions were captured on **one day at one place**. In `Mojave.heic` they describe
+the equinox at ~37° N: sunrise at azimuth 91°, noon altitude 53.4°. Anywhere else, and on any
+other day, the sun travels a different path through the sky, so the images no longer appear
+at the moments of the day they were made for.
+
+Mojave in Munich (48.1° N):
+
+| Date and time | Real sun | macOS with location | macOS without location |
+|---|---|---|---|
+| Dec 4, 12:15 (noon) | +19.6° | #9, stored at +11.1° (afternoon) | #7, stored at +53.4° (noon) |
+| Dec 4, 18:00 | −15.8° (night) | #12, stored at −12.2° (dusk) | #0, stored at −0.3° (sunset) |
+| Jun 21, 21:00 | +1.5° (sunset) | #0, stored at −0.3° (sunset) | #13, stored at −39.5° (night) |
+
+With the location, an image appears when the real sun reaches its stored altitude. In winter
+the images for high sun (#6–#8) never appear, because the sun stays below 20°; in summer the
+noon image covers three hours. Without the location, macOS evaluates an equatorial sun, and
+the images are off by hours: a sunset at 18:00 in a German December, night at 21:00 in June.
+The further from the equinox and from 37° N, the worse it gets.
+
+## 2. Findings from the sample files
+
+- Metadata lives in an XMP packet: `apple_desktop:solar="<base64 binary plist>"`.
+- Plist layout:
+  - `ap`: `{ l: <light-mode image index>, d: <dark-mode image index> }`
+  - `si`: array of `{ a: altitude°, z: azimuth°, i: image index }`, in arbitrary order.
+- Image index order is **not** chronological. In Mojave, index 0 is the sunset image
+  (`a = −0.34°`, `z = 270.9°`); `ap = { l: 0, d: 15 }`.
+- All 16 Mojave points lie on one real sun path: a least-squares fit gives latitude 37.0°,
+  declination +0.34°, RMS error 0.15° (geometric altitude, no refraction). The highest image
+  (#7, `z = 182.2°`) is 5 minutes after solar noon, and the lowest (#14, `z = 2.2°`) is
+  5 minutes after solar midnight.
+- `24hr-CatalinaWhalesTail.heic` (third party) carries **byte-identical** `solar` data to
+  `Mojave.heic`. Authors reuse Apple's numbers and arrange their photos to roughly fit.
+  The numbers therefore encode *intended position in the day*, not physical truth. We
+  preserve that intent and re-project it onto the real sun path.
+- HEIF layout: `ftyp`, `meta` (~56 KB), `mdat` (~135 MB). The XMP item sits inside `mdat`
+  and is referenced via `iloc`. The XMP packet is 3,254 bytes including ~2.3 KB of whitespace
+  padding (`<?xpacket end="w"?>`). The binary plist is 665 bytes (888 bytes base64).
+- Image count is variable. Both samples have 16; the app must handle any count ≥ 2.
+- Other metadata kinds exist: `h24` (fixed clock times) and `apr` (light/dark only, e.g.
+  `Sonoma.heic`). We **read** `solar`, `apr` and `h24` for import. We only ever **write**
+  `solar`.
+- `apr` is a plain `{ l, d }` dictionary (verified with `/System/Library/Desktop Pictures/Sonoma.heic`).
+  No `h24` sample was available; its layout `{ ap: { l, d }, ti: [{ t, i }] }` is taken
+  from public documentation and is unverified (§13 R9).
+
+## 3. Goals
+
+1. Each day, re-project every image's intended phase onto today's sun path at the current
+   location, so macOS picks the right image all year, anywhere.
+2. Show each image with the local time it will appear today and a small sun-position glyph.
+   The time is editable: editing it rewrites that image's phase so that it appears at
+   exactly that time today at the current location, and moves naturally with the seasons
+   afterwards.
+3. Build and edit dynamic wallpapers: create an empty wallpaper, import existing `.heic`
+   files (`solar`, `apr`, `h24`), add, replace and delete images, and choose the light-mode
+   and dark-mode images.
+4. Never modify the user's source files. Never re-encode images more often than necessary.
+5. Run invisibly in the background (no Dock icon, no menu bar extra). While the window is
+   open, behave like a regular Mac app (menu bar, Dock icon, ⌘Q, ⌘W).
+
+### Non-goals
+
+- Fixed clock-time metadata (`h24`) as output.
+- Different wallpapers per screen or per Space.
+- Simulating a location other than the Mac's actual one (see §11).
+- Latitudes within ~0.5° of the poles (degenerate sun path, §6.1).
+- iOS, Intel Macs, macOS < 27.
+
+## 4. Platform and conventions
+
+- Name `MacDynPaper`, bundle ID `de.cafe-megabyte.MacDynPaper`.
+- Swift 6 (strict concurrency), SwiftUI, Xcode 27.2, macOS 27.0+, arm64 only.
+- All code, comments and docs in English. UI localized to German (development language
+  English) with a String Catalog (`Localizable.xcstrings`, plus `InfoPlist.xcstrings` for
+  permission texts).
+- Hardened runtime, no sandbox. Signing lives in `Config/Signing.xcconfig`: by default
+  "Sign to Run Locally" without a team, so a fresh clone builds as is. A developer's own
+  team goes into `Config/Signing.local.xcconfig` (ignored by git; template
+  `Signing.local.xcconfig.example`), never into `project.pbxproj`, which is shared. There is
+  no Developer ID signing (§13 Q1).
+- Versioning: `MARKETING_VERSION` is fixed at 1.0 and changed by hand.
+  The aggregate target "Generate Build Number" runs before every app build and writes
+  `#define BUILD_NUMBER_VALUE yyyyMMdd.HHmmss` to `$(PROJECT_TEMP_DIR)/BuildNumber.c`; the
+  app's `Support/MacDynPaper-Info.plist` is preprocessed with it (`INFOPLIST_PREPROCESS`)
+  and uses `BUILD_NUMBER_VALUE` as `CFBundleVersion`.
+
+## 5. App lifecycle
+
+- `LSUIElement = YES`. Activation policy:
+  - `.accessory` while no window is open: no Dock icon, no menu bar.
+  - `.regular` while the window is open: Dock icon and a full menu bar (app menu with
+    About and **Quit MacDynPaper ⌘Q**, File, Edit, Window, Help).
+  - Switch to `.regular` before showing the window, then `NSApp.activate()`. Switch back to
+    `.accessory` when the window closes. Closing the window never quits the app
+    (`applicationShouldTerminateAfterLastWindowClosed` → `false`).
+- **AppKit lifecycle throughout:** `main.swift` creates `NSApplication`, the `AppDelegate`
+  builds the main menu in code and owns one `NSWindow` whose content is SwiftUI
+  (`NSHostingController`). There is no SwiftUI `App` or `Scene`.
+- There is **no Quit button** in the window. Quitting happens through the menu bar.
+  Quitting leaves the current wallpaper in place; the login item stays registered.
+- Login item via `SMAppService.mainApp`, registered on first launch, with an "Open at login"
+  toggle in General (§12).
+- Launch behavior:
+  - Launch as login item: start silently.
+  - Every other launch (first launch, double-click after quitting): open the window.
+  - Detection (§13 R7): the launch Apple event carries `keyAELaunchedAsLogInItem`
+    (checked in `applicationWillFinishLaunching`), or the app was launched within 120 s of
+    the user session's start (the Dock's start time).
+- Reopen (double-click while running, or Dock icon click while the window is open):
+  `applicationShouldHandleReopen` shows the window.
+- Pause / Resume lives in General (§12).
+
+## 6. Data model
+
+Storage root: `~/Library/Application Support/MacDynPaper/`
+
+```
+Projects/<uuid>.dynpaper/        one folder per wallpaper project
+    project.json                 manifest (see below)
+    Source/imported.heic         APFS clone of the imported file (imported projects only)
+    Images/<uuid>.<ext>          added images, byte-identical to the original file
+    Build/master.heic            the wallpaper container (see §8)
+    Thumbs/<entry-uuid>.jpg      thumbnail cache, regenerable
+Output/<random>.heic             the file currently set as wallpaper
+settings.json                    app state (see below)
+```
+
+`project.json`:
+
+```swift
+struct PixelSize: Codable, Equatable { var width: Int; var height: Int }
+
+struct WallpaperProject: Codable {
+    var id: UUID
+    var name: String
+    var pixelSize: PixelSize?          // set by the first image ever added, then fixed
+    var entries: [ImageEntry]          // order has no meaning; UI sorts by phase
+    var lightEntryID: UUID?            // → ap.l; nil → entry closest to noon
+    var darkEntryID: UUID?             // → ap.d; nil → entry closest to midnight
+    var importedFrom: String?          // original file name, informational only
+    var masterIsCurrent: Bool          // false → Build/master.heic needs a rebuild
+}
+
+struct ImageEntry: Codable, Identifiable {
+    enum Source: Codable {
+        case imported(index: Int)      // image index in Source/imported.heic
+        case file(name: String)        // Images/<uuid>.<ext>
+        case fileImage(name: String, index: Int)  // image `index` inside Images/<uuid>.heic,
+                                                  // a dynamic wallpaper dropped into a project
+    }
+    var id: UUID
+    var source: Source
+    var masterIndex: Int?              // image index in Build/master.heic; nil until built
+    var phase: SolarPhase
+    var original: OriginalTiming?      // how the imported file timed it; nil for added images
+}
+
+enum OriginalTiming: Codable {         // for the year preview (§12)
+    case sun(altitude: Double, azimuth: Double)   // from `solar`
+    case clock(secondsOfDay: Double)              // from `h24`
+}
+```
+
+`settings.json`:
+
+```swift
+struct AppSettings: Codable {
+    enum LocationMode: String, Codable { case automatic, manual }
+    enum PauseReason: String, Codable { case user, invalidProject }
+    var activeProjectID: UUID?
+    var locationMode: LocationMode
+    var manualLocation: Place?         // coordinate + place name
+    var lastFix: Fix?                  // coordinate + timestamp from CoreLocation
+    var pauseReason: PauseReason?      // nil = running
+    var currentOutputFile: String?     // file name in Output/
+    var previousOutputFile: String?    // kept for one more cycle (§9)
+    var lastProjection: ProjectionStamp?  // solar day + location + project revision + macOS sun coordinate used
+    var macOSSun: MacOSSun.Setting        // automatic | withLocation | withoutLocation (§11)
+}
+```
+
+### 6.1 SolarPhase: storing "when in the day", independent of date and place
+
+```swift
+struct SolarPhase: Codable, Comparable {
+    enum Half: String, Codable { case rising, setting }  // before / after solar noon
+    var half: Half
+    var level: Double  // canonical elevation in −90 … +90, see below
+}
+```
+
+**Solar day.** "Today" always means the current *solar day*: from solar midnight to the next
+solar midnight at the current location. `rising` is solar midnight → solar noon, `setting` is
+solar noon → next solar midnight. The half is derived from the hour angle (negative → rising),
+never from the azimuth, so it works in both hemispheres. At `level` ±90 the halves meet.
+
+Sort order: rising by ascending `level`, then setting by descending `level`.
+
+**Canonical scale.** `level` uses four canonical anchors that map to today's real altitudes:
+
+| Anchor | Canonical | Real value today |
+|---|---|---|
+| nadir | −90 | `m` = minimum altitude (solar midnight) |
+| astronomical twilight | −18 | `T` |
+| horizon | 0 | `H` |
+| zenith | +90 | `M` = maximum altitude (solar noon) |
+
+Each half uses its own `m`: the altitude at the solar midnight that starts (rising) or ends
+(setting) it. The two differ by at most ~0.4° because the declination changes during the day;
+using the exact endpoint keeps level −90 exactly at that midnight.
+
+With `R = M − m` and a minimum band share `s = 0.05`:
+
+```
+T = clamp(−18, lower: m + s·R,  upper: M − 2·s·R)
+H = clamp(  0, lower: T + s·R,  upper: M − s·R)
+```
+
+Mapping canonical → real is piecewise-linear over `[−90, −18] → [m, T]`,
+`[−18, 0] → [T, H]`, `[0, 90] → [H, M]`. Properties:
+
+- Wherever the real day has a full twilight band, `T = −18°` and `H = 0°` exactly
+  (twilight in absolute degrees, day and night scaled).
+- Where it doesn't, bands are squeezed proportionally instead of collapsing. Each band keeps
+  at least 5 % of today's range, so all images stay distinct. Examples:
+  - Hamburg, Jun 21: `m = −13.0°` → `T = −9.4°`, `H = 0°`.
+  - Tromsø, Jun 21 (polar day): `m = 3.1°` → `T = 5.1°`, `H = 7.2°`.
+  - Tromsø, Dec 21 (polar night): `M = −3.1°` → `T = −18°`, `H = −5.1°`.
+- Continuous in `m` and `M`, so phases drift smoothly with the seasons. Strictly
+  monotonic, so it can be inverted (needed for §6.2 and §6.4).
+- If `R < 0.5°` (within ~0.5° of a pole), the day is unsupported: keep the previous output
+  and show a status message.
+
+### 6.2 Import
+
+**From `solar`:**
+
+1. Fit the reference day: for a candidate latitude φ, convert every `(a, z)` to
+   (declination δᵢ, hour angle hᵢ). Choose the φ that minimizes the variance of δᵢ
+   (coarse grid, then refine). δ = mean of δᵢ. Mojave: φ = 37.0°, δ = +0.34°,
+   RMS 0.15°.
+2. Reference anchors from φ and δ: `M_ref = 90 − |φ − δ|`, `m_ref = −(90 − |φ + δ|)`.
+   Then `T_ref` and `H_ref` from the §6.1 formulas.
+3. Per image: `half` from the sign of hᵢ; `level` = inverse mapping of `a` (clamped to
+   `[m_ref, M_ref]`).
+4. If the fit RMS exceeds 2° (hand-made metadata): fall back to using the highest image
+   as noon, `half` from the signed azimuth difference to it, and image extremes as
+   anchors. Show a notice that the times should be checked.
+5. `ap.l` / `ap.d` → `lightEntryID` / `darkEntryID`.
+
+Expected Mojave order (test): rising 14, 15, 1, 2, 3, 4, 5, 6; setting 7, 8, 9, 10, 0, 11,
+12, 13.
+
+**From `apr`** (light/dark only): the light image gets `(rising, +90)` (noon), the dark image
+gets `(rising, −90)` (midnight). Both can be edited afterwards.
+
+**From `h24`:** every `t ∈ [0, 1)` is read as local *apparent solar time* (0.5 = solar
+noon) on an equinox day (δ = 0) at 45° N. Hour angle = (t − 0.5) · 360°. Altitude, `half`
+and `level` follow from the §6.1 mapping with that day's anchors.
+
+Files without any of these kinds are rejected with a message that points to
+"New Empty Wallpaper".
+
+Every imported entry keeps its original timing (`ImageEntry.original`): the stored `(a, z)`
+for `solar`, the clock time `t · 24 h` for `h24`, nothing for `apr`. It never affects the
+output; it only feeds the comparison in the year preview (§12).
+
+### 6.3 Daily projection (phase → today's metadata)
+
+For each entry, at the current location and solar day:
+
+1. Compute today's `m`, `M`, `T`, `H` (§6.1) and convert `level` to a target altitude.
+2. Find the time on today's half at which the sun reaches that altitude. Altitude is
+   monotonic within a half, so bisection works.
+3. Compute the sun's azimuth at that time.
+4. That time is the "appears today at" value shown in the UI. The image is due **around**
+   it: shown from halfway after the previous image's time to halfway before the next one's
+   (around the clock).
+5. The metadata describes these display intervals for **macOS' own evaluation**
+   (`MacOSSun`, §13 R1/R6): per interval, two stored positions `{a, z, i = masterIndex}`
+   on macOS' sun path (`MacOSSun.Model`: the real sun at the location, or without a location
+   latitude 0° on the meridian of the UTC offset at the day's noon; chosen per §11), the model
+   sun 1 s after the interval's start and 1 s before its end. Intervals are split where the
+   model's half of the day changes (its solar noon and midnight) and at the solar day's
+   borders. Between the positions of two neighboring intervals the model sun is nearer to
+   the one of the interval it is in, so macOS switches at the interval borders. The points
+   lie on the model path, so this also holds for nearest-neighbor matching.
+   macOS accepts several entries with the same image index.
+
+The real-sun position of step 3 is only used for the UI (sun glyph). A test evaluates the
+written metadata the way macOS does, minute by minute, on four dates of the year. Measured
+macOS altitudes were 0.1–0.5° above the model (§13 R6), so a switch can come about 1–2 min
+early or late.
+
+### 6.4 Editing the time
+
+The user enters a time `t` within today's solar day. A solar day belongs to the calendar date
+of its noon. Times on the previous calendar date (e.g. Berlin in winter: solar midnight 23:56)
+are shown with "−1", times on the next date with "+1". The app
+computes the sun's altitude and hour angle at `t`, derives `half` and `level` via the inverse
+mapping, and stores them.
+
+- A time within 5 minutes of another entry's time today is rejected, because the two images
+  would be indistinguishable for macOS.
+- A phase change only re-patches the XMP (§8.2). There is no rebuild.
+- Tomorrow the image appears at a slightly different, season-correct time.
+
+### 6.5 Default phase for new images
+
+- The first image goes to noon `(rising, +90)`, the second to midnight `(rising, −90)`.
+- Each further image goes to the middle of the largest gap between today's times (circular
+  over the solar day). When several images are added at once, they are placed one after
+  another in file-name order.
+
+## 7. Solar engine
+
+- `SolarCalculator`: NOAA algorithm (declination, equation of time, hour angle,
+  altitude/azimuth). Pure Swift, no dependencies.
+- **Geometric altitude, no refraction**, both in the metadata and in the UI. The Mojave
+  data fit a geometric path with 0.15° RMS. macOS' own altitudes measured 0.1–0.5° above
+  the geometric model (§13 R6), at high sun too, so not refraction; not modeled.
+- Derived values: solar noon and midnight, today's `m`/`M`, solar-day bounds, inverse
+  altitude → time per half.
+- `PhaseMapper`: anchor function, canonical ↔ real mapping and its inverse (§6.1).
+- `SunPathFit`: reference-day fit for import (§6.2).
+- Unit tests against NOAA reference values: Munich on 2026-12-04 and 2026-06-21, Hamburg,
+  Tromsø (polar day and night), a southern-hemisphere city, DST change days, and the Mojave
+  fit and order.
+
+## 8. HEIC pipeline
+
+### 8.1 Build (only when images are added, replaced or deleted)
+
+- An unedited import needs no build: `Build/master.heic` is an APFS clone of
+  `Source/imported.heic`, and `masterIndex = index`.
+- Otherwise decode each entry from its source (`Source/imported.heic` at its index, or
+  `Images/<file>`), scale to fill and center-crop to `pixelSize`, and encode **once** into a
+  new master with `CGImageDestination` (`UTType.heic`, quality ≈ 0.9). Attach the XMP to the
+  primary image (`CGImageDestinationAddImageAndMetadata`, `apple_desktop` namespace). Set
+  `masterIndex` and replace the old master atomically.
+- `pixelSize` is set when the first image is ever added (for imports: the source's primary
+  image) and stays fixed after that.
+- Runs as a background task with progress in the UI. The current wallpaper stays active
+  until the build finishes.
+
+### 8.2 Daily update (`HEIFPatcher`, no re-encoding)
+
+1. `clonefile()` `master.heic` → `Output/<random>.heic`. Fallback: a regular copy.
+2. Parse the box tree: `meta` → `iinf` (find the `mime` item with
+   `application/rdf+xml`) → `iloc` (that item's extent).
+3. Produce the new XMP packet: the existing packet with only the `solar` attribute
+   replaced.
+4. Write it:
+   - If it fits into the existing extent, overwrite it in place, padding with spaces
+     before `<?xpacket end`.
+   - Otherwise append it at the end of the file and rewrite the `iloc` extent offset and
+     length in place (using the field widths from the `iloc` header).
+   - Supported: `construction_method` 0 (file offset). `idat` (1) works only in place.
+5. `fsync`, apply as wallpaper (§9), then delete the previous output.
+
+Fallback, only if parsing fails: a full rebuild through ImageIO at background priority.
+The previous wallpaper stays until it is done.
+
+The master is never patched. Only clones in `Output/` are.
+
+### 8.3 Import
+
+- Clone the source to `Source/imported.heic` (fallback: copy). The source is opened
+  read-only and never written.
+- Read the image count, pixel size and `solar`/`apr`/`h24` metadata via `CGImageSource`.
+- Create entries with `.imported(index:)` and phases per §6.2. The master is a clone (§8.1),
+  so import is instant and lossless.
+- Generate thumbnails in the background (`CGImageSourceCreateThumbnailAtIndex` →
+  `Thumbs/`).
+
+## 9. Applying the wallpaper
+
+- `NSWorkspace.shared.setDesktopImageURL(_:for:options:)` for every `NSScreen`, with scaling
+  to fill (`imageScaling: .scaleProportionallyUpOrDown`, `allowClipping: true`).
+- `setDesktopImageURL` takes effect asynchronously: `desktopImageURL(for:)` can return the
+  old file for a moment. The previous output file is therefore kept for one cycle.
+- Re-apply (without recomputing) on `NSApplication.didChangeScreenParametersNotification`
+  and `NSWorkspace.activeSpaceDidChangeNotification`, because the call only affects the
+  current Space.
+- **Every Space gets the wallpaper:** wallpapers are per Space (§13 R2), and an
+  app can only read or set the current Space's. MacDynPaper re-applies the current output
+  whenever the active Space changes, whatever that Space showed before. There is no
+  foreign-wallpaper detection and no automatic pause: to use another wallpaper, pause
+  MacDynPaper first. New Spaces inherit the current Space's wallpaper.
+- A random file name each time, because macOS caches wallpapers by path.
+- Older output files are deleted only after the new one is set, keeping the current and the
+  previous file. The same cleanup runs at startup.
+
+## 10. Scheduling
+
+The app recomputes and re-applies when one of these happens:
+
+- the timer fires at **solar midnight + 1 h** of the current location: a wall-clock timer,
+  re-armed after wake, clock changes and time-zone changes;
+- **launch and wake from sleep** (`NSWorkspace.didWakeNotification`): if
+  `lastProjection` belongs to a different solar day, location, project revision or macOS
+  sun coordinate (model switch, or the UTC offset after a time-zone change),
+  recompute immediately (catch-up after a night asleep);
+- system clock or time-zone change (`NSSystemClockDidChange`, `NSSystemTimeZoneDidChange`):
+  re-arm the timer and catch up if the solar day changed. `NSCalendarDayChanged` is
+  **not** used;
+- location change > 25 km;
+- daylight saving time needs no extra trigger: the projection uses the UTC offset at the
+  day's noon, so the output made after solar midnight already has the new meridian. Between
+  that update and the clock change (≤ ~1.5 h at night) macOS' sun is off by one hour and
+  only moves between night images;
+- phase edit (patch only), image change (rebuild, then patch), active project change,
+  change of the macOS sun setting (§11).
+
+Pending updates are coalesced. Nothing runs while paused.
+
+**Invalid active project:** if the active project is deleted or has fewer than 2 images, the
+wallpaper stays in place, updates stop (`pauseReason = .invalidProject`) and General shows
+the reason. Activating a project requires ≥ 2 images. Deleting the active project asks for
+confirmation. Importing a dynamic wallpaper while no project is active activates it, so the
+first import has an immediate effect.
+
+## 11. Location
+
+The images should follow the real sun where the Mac is. MacDynPaper computes the times for
+that place and translates them into the sun macOS evaluates (§6.3). macOS uses the Mac's
+location when it gets one in time, otherwise its equator model (§13 R6). No file can serve
+both: the same altitude belongs to different times in the two models. So the app has a
+setting **"Sun position in macOS"**: *Automatic* (default: with location while Location
+Services are on system-wide, else without), *With location*, *Without location*. It is
+global but shown in every wallpaper view, in the header next to "Active" with a desktop
+icon (the header holds what acts on the desktop), so its effect on the times and the
+desktop is visible at once; the tooltip explains that System Settings › Wallpaper
+says "based on your location" when macOS uses it. Manual selection is a substitute for a
+missing automatic fix, not a way to simulate another place; with location, macOS uses its
+own fix, so a manual place should be close to the real one.
+
+Source priority:
+
+1. **Manual**, if selected: SwiftUI `Map` (MapKit) with zoom/scroll, tap to place a pin, and
+   a search field backed by `MKLocalSearchCompleter`. Stored as coordinate plus place name.
+   A hint explains: "The images follow the sun at this place. Choose the place where this
+   Mac is."
+2. **Automatic** (default): `CLLocationManager`, reduced accuracy, significant-change
+   monitoring. The last fix is persisted.
+3. **Last persisted fix.**
+4. **Time-zone reference location:** coordinates of the current time zone's principal city
+   from `/usr/share/zoneinfo/zone.tab`
+   (`zone1970.tab` does not exist on macOS 27). Only a fallback for our own times; macOS
+   itself does not use it (§13 R6).
+
+- If permission is denied, General offers to switch to manual and shows which source is in
+  use.
+- City-level precision is enough. 50 km ≈ 2–3 min of solar time.
+- No third-party geolocation APIs. MapKit search queries go to Apple.
+
+## 12. Window (SwiftUI)
+
+One AppKit `NSWindow` (§5) whose SwiftUI content is a `NavigationSplitView`. The window
+title follows the selection ("General" or the project name) via scene bridging.
+
+**Sidebar:**
+
+- A fixed **General** item at the top.
+- Section **Wallpapers**: the projects, the active one marked. Actions in the context menu,
+  the toolbar and the File menu: New Empty Wallpaper, Import Dynamic Wallpaper…, Duplicate,
+  Rename, Delete, Set Active.
+
+**Detail – General:**
+
+- Status: active project, last and next update, location source in use, errors, pause
+  reason. After a relaunch with a still-valid output, "last update" is that output file's
+  modification time. While paused, "next update" shows "—".
+- Pause / Resume.
+- Open at login.
+- Location: mode picker, inline map with search, coordinates, place name, hint (§11).
+
+**Detail – project:**
+
+- Image list, sorted by phase, one row per entry:
+  - thumbnail (from `Thumbs/`);
+  - "today at HH:mm" (with "−1"/"+1" per §6.4), editable via time picker. Shown rounded to
+    the nearest minute: the phase → time inversion may land a fraction of a second early,
+    and 8:00 must not read as 7:59;
+  - sun glyph;
+  - phase label (night / twilight / day, rising or setting; "sun at its highest/lowest"
+    for level ±90);
+  - light/dark badges;
+  - a "Now" badge, an accent row background and an accent frame around the thumbnail on the
+    image whose time is nearest to now (counted around the clock), i.e. the image macOS
+    shows right now (§6.3). Rechecked every 30 s. In a project that is not active the help text
+    says "would be shown now". Hidden while the year preview shows another day;
+  - context menu: Replace Image…, Delete, Use for Light Mode, Use for Dark Mode.
+- Add images via `+` button, file importer or drag & drop (any image type ImageIO reads).
+  Placement per §6.5.
+
+**Drag & drop** (whole window; dropped folders are searched recursively, hidden files and
+packages skipped, only files ImageIO reads as images count; a file is "dynamic" if it
+carries `solar`/`apr`/`h24` metadata):
+
+- **Sidebar and General** (expectation: every file becomes its own wallpaper):
+  - only dynamic wallpapers → import each as a project; the first is activated if none is
+    active, the last imported one is selected;
+  - exactly one single image and nothing else → a new project named after the file with
+    that image;
+  - any other mix with single images → abort with an explanation, nothing is imported.
+- **Project image list** (expectation: single images for this project):
+  - one dropped file that is a dynamic wallpaper → ask whether to extract its images into
+    the project. Extracted images keep their phases from the file; a phase closer than
+    5 minutes (today) to an existing one goes to the largest gap (§6.5). They reference
+    the file via `Source.fileImage` and carry no `original` timing;
+  - any dynamic wallpaper among several files or inside a folder → abort with an
+    explanation, nothing is added;
+  - otherwise add the single images.
+- More than 5 files ask for confirmation first, listing up to 5 names ("and N more"), so a
+  wrongly dropped folder does no harm.
+
+**Year preview** (below the project header, separated by a divider: it changes only the
+list, never the desktop):
+
+- Labeled "Preview" with an eye icon: a slider from 1 Jan to 31 Dec of the current year and
+  the chosen date. On another day than today a banner reads "Preview of 21 Jun. The desktop
+  still shows today." with "Back to Today", and the list is tinted.
+  The whole list (times, ±1 markers, sun glyphs) then shows that day at the current
+  location. Editing a time sets it for the shown day ("Show this image on 21 June at").
+- Projects with imported images get an extra grayed column left of our time, with an
+  arrow: **when the original file shows the image** on that day.
+  - `solar`: simulate macOS (`MacOSSun`: the sun of the current model, nearest altitude in the current
+    half) minute by minute over the solar day. Per image, take the moment of smallest
+    altitude difference to its stored position among the minutes in which macOS picks it,
+    refined to the second.
+  - Prefix "≈" when macOS' sun stays more than 3° away from the stored altitude.
+  - "—" when the original does not show the image at all on that day.
+  - `h24`: the stored clock time.
+  - Deleted imported images no longer compete in the simulation.
+
+**Sun glyph** (~36 × 20 pt):
+
+- x = time of the solar day: solar midnight on the left, noon in the middle, solar
+  midnight on the right;
+- y = altitude, with a horizon line and today's altitude curve;
+- a dot at this entry's position, colored by band (night / twilight / day).
+
+**Menu bar** (only while the window is open, §5): app menu (About, Quit), File (New Empty
+Wallpaper, Import…), Edit, Window, Help.
+
+## 13. Findings and open points
+
+| # | Topic | Finding |
+|---|---|---|
+| R1 | How macOS picks the image (undocumented). | Measured with `mdp probe` and test wallpapers: macOS picks the image of **nearest altitude** among the images of the current half (afternoon = stored azimuth > 180°; ties → lowest index). Azimuth counts only for the half. Used in `MacOSSun`, the projection (§6.3), the "Now" marker and the original times (§12). |
+| R2 | `setDesktopImageURL` affects only the current Space. | Wallpapers are per Space; a new Space inherits the current one; deleting a Space's file does not blank it immediately (cached). Handled by re-applying on every Space change (§9). |
+| R3 | Does macOS 27 accept a multi-image HEIC written by ImageIO with custom XMP as dynamic? | Yes. |
+| R4 | `HEIFPatcher` on ImageIO-written files (item layout, `iloc` field widths, `idat`). | The in-place patch works on Apple and ImageIO files, the append path on Mojave. A patched Mojave clone shows the correct image. |
+| R5 | Polar regions and degenerate days. | Covered by the §6.1 anchor function; `R < 0.5°` unsupported. Tests. |
+| R6 | Which sun macOS computes. | Measured with `mdp probe` on two Macs. When macOS gets the Mac's location in time, it computes the **real sun at that location** (4 samples, rms 0.45°; the original files and the probe changed together). Otherwise it computes the sun for **latitude 0° at the time-zone meridian** (UTC+1 → 15° E), not for the time-zone city: 11 samples, with Location Services off and on, all 0.1–0.5° above the model, while the real sun was 13–45° away. The wallpaper extension's strings confirm both modes ("changes throughout the day, based on your location" vs. "changes throughout the day", plus a log "Querying for location services timed out"). Implemented as `MacOSSun.Model` plus the setting in §11. |
+| R7 | Detecting a login-item launch with `SMAppService.mainApp`. | The launch Apple event's flag, else the session-start heuristic (§5). |
+| R8 | Switching `.accessory` ↔ `.regular`: menu bar appears, window comes to the front, focus returns. | Switch before showing the window, then `NSApp.activate()` (§5). |
+| R9 | No `h24` sample file. (`apr` verified with Sonoma.) | Implemented per the documented layout; unverified. |
+| Q1 | Distribution. | Built from source: non-sandboxed, signed to run locally by default; no Developer ID signing or notarization. |
+
+## 14. Project layout
+
+The engine is a local Swift package, so it can be tested with `swift test` and shared by the
+app and the `mdp` debug command.
+
+```
+README.md                   overview for GitHub
+docs/images/                README images (app icon, light and dark)
+Config/                     Signing.xcconfig, Signing.local.xcconfig.example (§4)
+MacDynPaper.xcodeproj
+MacDynPaper/                app target
+    App/                    main.swift, AppDelegate, MainMenu, MainWindowController,
+                            LoginItem, LaunchDetector
+    Model/                  AppModel (observable UI state), ErrorText
+    Scheduling/             UpdateScheduler
+    Location/               LocationProvider, PlaceSearch
+    UI/                     MainView, SidebarView, GeneralView, LocationView, ProjectView,
+                            ImageRow, SunGlyph, FileDrop (drop target modifier)
+    Resources/              Assets.xcassets, AppIcon.icon, Localizable.xcstrings,
+                            InfoPlist.xcstrings
+Support/                    MacDynPaper-Info.plist (preprocessed, build number),
+                            AppIcon.swift (draws the icon art, see below)
+MacDynPaperKit/             local Swift package
+    Package.swift
+    Sources/MacDynPaperKit/
+        Solar/              SolarCalculator, SolarDay, PhaseMapper, SunPathFit, MacOSSun
+        Model/              WallpaperProject, ImageEntry, SolarPhase, AppSettings, ProjectStore,
+                            ImageScan (classifies dropped files and folders)
+        HEIC/               DesktopMetadata (solar/apr/h24 plist + XMP), ISOBMFF, HEICReader,
+                            HEICBuilder, HEIFPatcher
+        Wallpaper/          Projector (incl. PhaseRules), Importer, OriginalTiming,
+                            WallpaperUpdater (output files and rotation), WallpaperApplier
+        Location/           TimeZoneLocation
+    Sources/mdp/            debug command (info, import, list, project, apply, current, set,
+                            fixture, probe: measures where macOS places the sun,
+                            probe-file: writes the probe wallpaper for manual tests,
+                            diagnose: current wallpaper, its metadata and macOS's schedule
+                            next to the app's prediction; --ab sets a re-encoded copy)
+    Tests/MacDynPaperKitTests/
+                            SolarTests (solar, mapper, fit, rules, calendar helpers,
+                            original timing, macOS sun model), HEICTests (metadata,
+                            patcher, build, store, import, drop scan and extract, current
+                            image, written metadata evaluated like macOS)
+    Tests/Fixtures/         SolarSample.heic: 16 desert scenes, 160 × 90, 17 KB, with the sun
+                            positions of Apple's Mojave wallpaper (written by `mdp fixture`)
+```
+
+**App icon:** `MacDynPaper/Resources/AppIcon.icon` (Icon Composer format, macOS 26+) with
+two flat layers (glass off): *Sunrise* (light: sun low in the east, dawn sky, sand dunes)
+and *Dusk* (dark: sun high in the west, violet sky). `hidden-specializations` show exactly
+one of them per appearance (an `AppIcon.appiconset` would ignore appearance variants on
+macOS). The README shows exports of both in `docs/images/`. Regenerate the layers with
+`swift Support/AppIcon.swift light|dark <out.png>` (1024 px, full bleed).

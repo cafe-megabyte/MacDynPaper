@@ -1,0 +1,74 @@
+import Foundation
+
+public struct Place: Codable, Hashable, Sendable {
+    public var coordinate: Coordinate
+    public var name: String
+
+    public init(coordinate: Coordinate, name: String) {
+        self.coordinate = coordinate
+        self.name = name
+    }
+}
+
+public struct LocationFix: Codable, Hashable, Sendable {
+    public var coordinate: Coordinate
+    public var timestamp: Date
+
+    public init(coordinate: Coordinate, timestamp: Date) {
+        self.coordinate = coordinate
+        self.timestamp = timestamp
+    }
+}
+
+/// What the current output file was computed for (PLAN §10 catch-up).
+public struct ProjectionStamp: Codable, Hashable, Sendable {
+    public var solarDayStart: Date
+    public var coordinate: Coordinate
+    public var projectID: UUID
+    public var revision: Int
+    /// Where macOS' sun model (`MacOSSun`) put the sun at the day's noon: the location, or the
+    /// equator on the meridian of the UTC offset. `nil` if unknown: such a stamp never matches,
+    /// so the output is recomputed.
+    public var macOSSunCoordinate: Coordinate?
+
+    public init(solarDayStart: Date, coordinate: Coordinate, projectID: UUID, revision: Int,
+                macOSSunCoordinate: Coordinate? = nil) {
+        self.solarDayStart = solarDayStart
+        self.coordinate = coordinate
+        self.projectID = projectID
+        self.revision = revision
+        self.macOSSunCoordinate = macOSSunCoordinate
+    }
+}
+
+public struct AppSettings: Codable, Hashable, Sendable {
+    public enum LocationMode: String, Codable, Sendable { case automatic, manual }
+    public enum PauseReason: String, Codable, Sendable { case user, invalidProject }
+
+    public var activeProjectID: UUID?
+    public var locationMode: LocationMode
+    public var manualLocation: Place?
+    public var lastFix: LocationFix?
+    /// `nil` = running.
+    public var pauseReason: PauseReason?
+    /// File name in `Output/`.
+    public var currentOutputFile: String?
+    /// File name in `Output/` of the output before the current one (kept for one cycle).
+    public var previousOutputFile: String?
+    public var lastProjection: ProjectionStamp?
+    /// Which sun macOS is assumed to compute; `nil` (not stored) means automatic.
+    public var macOSSunStored: MacOSSun.Setting?
+    public var macOSSun: MacOSSun.Setting {
+        get { macOSSunStored ?? .automatic }
+        set { macOSSunStored = newValue }
+    }
+    /// `false` until the app has run once (first-run flow).
+    public var hasLaunchedBefore: Bool
+
+    public init() {
+        locationMode = .automatic
+        hasLaunchedBefore = false
+    }
+
+    public var isPaused: Bool { pauseReason != nil }
+}

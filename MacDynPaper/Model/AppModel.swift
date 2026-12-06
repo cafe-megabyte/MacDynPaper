@@ -1,0 +1,627 @@
+import AppKit
+import MacDynPaperKit
+import Observation
+import UniformTypeIdentifiers
+
+enum SidebarItem: Hashable {
+    case general
+    case project(UUID)
+}
+
+enum LocationSource {
+    case manual, automatic, lastFix, timeZone
+}
+
+struct AlertInfo: Identifiable {
+    let id = UUID()
+    var title: String
+    var message: String
+}
+
+/// A question with a confirm and a cancel button.
+struct ConfirmationInfo: Identifiable {
+    let id = UUID()
+    var title: String
+    var message: String
+    var confirmTitle: String
+    var action: @MainActor () -> Void
+}
+
+/// Where files were dropped (PLAN §12, drag and drop).
+enum DropTarget {
+    /// Sidebar wallpaper list or General: every file becomes a project.
+    case newProjects
+    /// A project's image list: single images only.
+    case project(UUID)
+}
+
+/// App state shared by the window and the background updater.
+@MainActor
+@Observable
+final class AppModel {
+    @ObservationIgnored let store = ProjectStore()
+    @ObservationIgnored let location = LocationProvider()
+    @ObservationIgnored private var scheduler: UpdateScheduler?
+
+    private(set) var settings: AppSettings
+    private(set) var projects: [WallpaperProject] = []
+    var selection: SidebarItem? = .general
+    var alert: AlertInfo?
+    var confirmation: ConfirmationInfo?
+
+    // Status (PLAN §12 General).
+    private(set) var lastUpdate: Date?
+    private(set) var nextUpdate: Date?
+    private(set) var lastError: String?
+    private(set) var buildProgress: [UUID: Double] = [:]
+    /// Refreshed on every update so that day-dependent views recompute.
+    private(set) var now = Date()
+
+    @ObservationIgnored private var updateTask: Task<Void, Never>?
+    @ObservationIgnored private var updatePending = false
+    @ObservationIgnored private var forcePending = false
+    @ObservationIgnored private var rebuildTasks: [UUID: Task<Void, Never>] = [:]
+
+    init() {
+        settings = store.loadSettings()
+        projects = store.listProjects()
+    }
+
+    func start() {
+        location.onFix = { [weak self] coordinate in self?.didReceiveFix(coordinate) }
+        if settings.locationMode == .automatic { location.start() }
+        scheduler = UpdateScheduler(model: self)
+        cleanUpOutputs()
+        requestUpdate()
+    }
+
+    func markLaunched() {
+        settings.hasLaunchedBefore = true
+        saveSettings()
+    }
+
+    // MARK: - Lookup
+
+    func project(_ id: UUID) -> WallpaperProject? { projects.first { $0.id == id } }
+
+    var activeProject: WallpaperProject? { settings.activeProjectID.flatMap(project) }
+
+    // MARK: - Location (PLAN §11)
+
+    var resolvedLocation: (coordinate: Coordinate, source: LocationSource)? {
+        if settings.locationMode == .manual, let place = settings.manualLocation {
+            return (place.coordinate, .manual)
+        }
+        if let fix = location.coordinate { return (fix, .automatic) }
+        if let last = settings.lastFix { return (last.coordinate, .lastFix) }
+        if let tz = TimeZoneLocation.coordinate() { return (tz, .timeZone) }
+        return nil
+    }
+
+    /// Today's solar day at the resolved location.
+    var today: SolarDay? {
+        resolvedLocation.map { SolarDay.containing(now, at: $0.coordinate) }
+    }
+
+    /// The solar day containing `date` at the current location (year preview, PLAN §12).
+    func solarDay(containing date: Date) -> SolarDay? {
+        resolvedLocation.map { SolarDay.containing(date, at: $0.coordinate) }
+    }
+
+    /// The sun macOS is assumed to compute (PLAN §13 R6), at the resolved location.
+    var macOSSunModel: MacOSSun.Model? {
+        resolvedLocation.map {
+            settings.macOSSun.model(location: $0.coordinate, locationServicesEnabled: location.servicesEnabled)
+        }
+    }
+
+    func setMacOSSun(_ setting: MacOSSun.Setting) {
+        settings.macOSSun = setting
+        saveSettings()
+        requestUpdate(force: true)
+    }
+
+    func setLocationMode(_ mode: AppSettings.LocationMode) {
+        settings.locationMode = mode
+        saveSettings()
+        if mode == .automatic { location.start() } else { location.stop() }
+        requestUpdate(force: true)
+    }
+
+    func setManualLocation(_ place: Place) {
+        settings.manualLocation = place
+        settings.locationMode = .manual
+        saveSettings()
+        location.stop()
+        requestUpdate(force: true)
+    }
+
+    private func didReceiveFix(_ coordinate: Coordinate) {
+        settings.lastFix = LocationFix(coordinate: coordinate, timestamp: Date())
+        saveSettings()
+        // The projection stamp ignores moves below 25 km, so this only recomputes on real moves.
+        requestUpdate()
+    }
+
+    // MARK: - Pause / activation
+
+    var isPaused: Bool { settings.pauseReason != nil }
+
+    func setPaused(_ paused: Bool) {
+        settings.pauseReason = paused ? .user : nil
+        saveSettings()
+        // Also when pausing: the run ends early and refreshes the "next update" display.
+        requestUpdate(force: !paused)
+    }
+
+    func setActive(_ id: UUID) {
+        guard let project = project(id) else { return }
+        guard project.isActivatable else {
+            showAlert(String(localized: "Cannot Activate"),
+                      String(localized: "A dynamic wallpaper needs at least two images."))
+            return
+        }
+        settings.activeProjectID = id
+        if settings.pauseReason == .invalidProject { settings.pauseReason = nil }
+        saveSettings()
+        requestUpdate(force: true)
+    }
+
+    // MARK: - Updating (PLAN §8.2, §9, §10)
+
+    /// Recomputes if the solar day, location or project changed since the last output
+    /// (or always with `force`), otherwise re-applies the current output. Coalesced.
+    func requestUpdate(force: Bool = false) {
+        forcePending = forcePending || force
+        if updateTask != nil {
+            updatePending = true
+            return
+        }
+        updateTask = Task { [weak self] in
+            guard let self else { return }
+            repeat {
+                updatePending = false
+                let force = forcePending
+                forcePending = false
+                await performUpdate(force: force)
+            } while updatePending
+            updateTask = nil
+            scheduleNext()
+        }
+    }
+
+    /// Re-applies the current output without recomputing (Space or screen change, PLAN §9).
+    func reapplyCurrent() {
+        guard !isPaused, let name = settings.currentOutputFile else { return }
+        let url = store.outputDirectory.appendingPathComponent(name)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        WallpaperApplier.apply(url)
+    }
+
+    private func performUpdate(force: Bool) async {
+        now = Date()
+        if settings.pauseReason == .invalidProject, activeProject?.isActivatable == true {
+            settings.pauseReason = nil
+            saveSettings()
+        }
+        guard !isPaused else { return }
+        guard var project = activeProject else { return }
+        guard project.isActivatable else {
+            settings.pauseReason = .invalidProject
+            saveSettings()
+            return
+        }
+        guard let (coordinate, _) = resolvedLocation else {
+            lastError = String(localized: "No location is available. Choose a place under Location.")
+            return
+        }
+        if !project.masterIsCurrent {
+            guard let rebuilt = await rebuild(project.id) else { return }
+            project = rebuilt
+        }
+
+        let date = Date()
+        let day = SolarDay.containing(date, at: coordinate)
+        let sunModel = settings.macOSSun.model(location: coordinate, locationServicesEnabled: location.servicesEnabled)
+        let stamp = ProjectionStamp(solarDayStart: day.start, coordinate: coordinate,
+                                    projectID: project.id, revision: project.revision,
+                                    macOSSunCoordinate: MacOSSun.coordinate(at: day.noon, model: sunModel))
+        if !force, let last = settings.lastProjection, Self.matches(last, stamp), currentOutputExists {
+            if lastUpdate == nil { lastUpdate = currentOutputDate }
+            reapplyCurrent()
+            return
+        }
+
+        let store = self.store
+        let projectCopy = project
+        let result = await Task.detached(priority: .utility) {
+            try WallpaperUpdater(store: store).makeOutput(for: projectCopy, at: coordinate, model: sunModel, date: date)
+        }.result
+
+        switch result {
+        case .success(let output):
+            let failures = WallpaperApplier.apply(output.url)
+            settings.previousOutputFile = settings.currentOutputFile
+            settings.currentOutputFile = output.url.lastPathComponent
+            settings.lastProjection = stamp
+            saveSettings()
+            lastUpdate = Date()
+            lastError = failures.first.map { String(localized: "Could not set the wallpaper: \($0.message)") }
+            cleanUpOutputs()
+        case .failure(let error):
+            lastError = ErrorText.describe(error)
+        }
+    }
+
+    private var currentOutputExists: Bool {
+        guard let name = settings.currentOutputFile else { return false }
+        return FileManager.default.fileExists(atPath: store.outputDirectory.appendingPathComponent(name).path)
+    }
+
+    /// When the still-valid output was made (shown as "last update" after a relaunch).
+    private var currentOutputDate: Date? {
+        guard let name = settings.currentOutputFile else { return nil }
+        let url = store.outputDirectory.appendingPathComponent(name)
+        return try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+    }
+
+    private static func matches(_ a: ProjectionStamp, _ b: ProjectionStamp) -> Bool {
+        abs(a.solarDayStart.timeIntervalSince(b.solarDayStart)) < 60
+            && a.projectID == b.projectID
+            && a.revision == b.revision
+            && a.coordinate.distance(to: b.coordinate) < 25
+            && Self.near(a.macOSSunCoordinate, b.macOSSunCoordinate)
+    }
+
+    /// Both recorded and less than 25 km apart.
+    private static func near(_ a: Coordinate?, _ b: Coordinate?) -> Bool {
+        guard let a, let b else { return false }
+        return a.distance(to: b) < 25
+    }
+
+    /// Next run: solar midnight + 1 h after the current solar day (PLAN §10).
+    private func scheduleNext() {
+        guard let day = today else { nextUpdate = nil; scheduler?.schedule(at: nil); return }
+        let next = day.end.addingTimeInterval(3_600)
+        nextUpdate = isPaused || activeProject == nil ? nil : next
+        scheduler?.schedule(at: next)
+    }
+
+    /// Keeps the current and the previous output (PLAN §9).
+    private func cleanUpOutputs() {
+        let keep = Set([settings.currentOutputFile, settings.previousOutputFile].compactMap { $0 })
+        let store = self.store
+        Task.detached(priority: .background) { WallpaperUpdater(store: store).cleanOutputs(keeping: keep) }
+    }
+
+    // MARK: - Projects (PLAN §12)
+
+    func reloadProjects() {
+        projects = store.listProjects()
+    }
+
+    func createEmptyProject() {
+        perform {
+            let project = try store.createEmpty(name: String(localized: "New Wallpaper"))
+            reloadProjects()
+            selection = .project(project.id)
+        }
+    }
+
+    func importWithPanel() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.heic, .heif]
+        panel.allowsMultipleSelection = false
+        panel.message = String(localized: "Choose a dynamic wallpaper (.heic) to import.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        importWallpaper(from: url)
+    }
+
+    func importWallpaper(from url: URL) {
+        perform {
+            let (project, result) = try store.importWallpaper(from: url, name: url.deletingPathExtension().lastPathComponent)
+            reloadProjects()
+            selection = .project(project.id)
+            if result.usedFallback {
+                showAlert(String(localized: "Check the Times"),
+                          String(localized: "The metadata of this file does not describe a real sun path. The images were placed approximately."))
+            }
+            if settings.activeProjectID == nil { setActive(project.id) }
+        }
+    }
+
+    func rename(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        perform {
+            // A name change does not affect the wallpaper, so the revision stays.
+            var project = try store.load(id)
+            project.name = trimmed
+            try store.save(project)
+            reloadProjects()
+        }
+    }
+
+    func duplicate(_ id: UUID) {
+        guard let original = project(id) else { return }
+        perform {
+            let copy = try store.duplicate(id, name: String(localized: "\(original.name) Copy"))
+            reloadProjects()
+            selection = .project(copy.id)
+        }
+    }
+
+    func delete(_ id: UUID) {
+        perform {
+            try store.delete(id)
+            if settings.activeProjectID == id {
+                // The wallpaper stays in place; updates stop (PLAN §10).
+                settings.activeProjectID = nil
+                saveSettings()
+            }
+            if selection == .project(id) { selection = .general }
+            reloadProjects()
+            scheduleNext()
+        }
+    }
+
+    // MARK: - Images (PLAN §6.4, §6.5, §12)
+
+    func addImagesWithPanel(to id: UUID) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = true
+        panel.message = String(localized: "Choose images to add.")
+        guard panel.runModal() == .OK else { return }
+        addImages(panel.urls, to: id)
+    }
+
+    func addImages(_ urls: [URL], to id: UUID) {
+        guard !urls.isEmpty else { return }
+        perform {
+            _ = try store.addImages(urls, to: id, day: today)
+            didChangeImages(of: id)
+        }
+    }
+
+    // MARK: - Drag and drop (PLAN §12)
+
+    /// More than this many items ask for confirmation first, in case the wrong folder was dropped.
+    static let dropConfirmationThreshold = 5
+
+    func handleDrop(_ urls: [URL], on target: DropTarget) {
+        let urls = urls.filter(\.isFileURL)
+        guard !urls.isEmpty else { return }
+        Task {
+            let scan = await Task.detached(priority: .userInitiated) { ImageScan.scan(urls) }.value
+            switch target {
+            case .newProjects: dropAsProjects(scan)
+            case .project(let id): dropIntoProject(scan, id: id, droppedSingleFile: urls.count == 1 && !scan.containsFolder)
+            }
+        }
+    }
+
+    private func dropAsProjects(_ scan: ImageScan) {
+        if scan.isEmpty {
+            showAlert(String(localized: "No Images Found"), String(localized: "The dropped items contain no images."))
+            return
+        }
+        // A lone single image is fine: it starts a new wallpaper.
+        if scan.dynamic.isEmpty, scan.single.count == 1 {
+            let url = scan.single[0]
+            perform {
+                let project = try store.createEmpty(name: url.deletingPathExtension().lastPathComponent)
+                _ = try store.addImages([url], to: project.id, day: today)
+                reloadProjects()
+                selection = .project(project.id)
+                didChangeImages(of: project.id)
+            }
+            return
+        }
+        guard scan.single.isEmpty else {
+            showAlert(String(localized: "Only Dynamic Wallpapers"),
+                      String(localized: "The dropped items include \(scan.single.count) single images. The wallpaper list takes finished dynamic wallpapers; each becomes its own wallpaper. Drag single images into an open wallpaper on the right."))
+            return
+        }
+        let files = scan.dynamic
+        let run: @MainActor () -> Void = { [weak self] in self?.importWallpapers(files) }
+        if files.count > Self.dropConfirmationThreshold {
+            confirmation = ConfirmationInfo(
+                title: String(localized: "Import \(files.count) dynamic wallpapers?"),
+                message: Self.nameList(files) + "\n\n" + String(localized: "Each becomes its own wallpaper."),
+                confirmTitle: String(localized: "Import"), action: run)
+        } else {
+            run()
+        }
+    }
+
+    private func dropIntoProject(_ scan: ImageScan, id: UUID, droppedSingleFile: Bool) {
+        guard let project = project(id) else { return }
+        // A single dynamic wallpaper: offer to take its images apart instead of refusing.
+        if droppedSingleFile, scan.dynamic.count == 1, scan.single.isEmpty {
+            let url = scan.dynamic[0]
+            let count = (try? HEICReader(url: url))?.imageCount ?? 0
+            confirmation = ConfirmationInfo(
+                title: String(localized: "“\(url.lastPathComponent)” is a dynamic wallpaper"),
+                message: String(localized: "Add its \(count) images to “\(project.name)” as single images? Each keeps its time of day from the file."),
+                confirmTitle: String(localized: "Add Images"),
+                action: { [weak self] in self?.extractImages(from: url, into: id) })
+            return
+        }
+        guard scan.dynamic.isEmpty else {
+            showAlert(String(localized: "Dynamic Wallpapers Included"),
+                      String(localized: "The dropped items include \(scan.dynamic.count) dynamic wallpapers. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper."))
+            return
+        }
+        guard !scan.single.isEmpty else {
+            showAlert(String(localized: "No Images Found"), String(localized: "The dropped items contain no images."))
+            return
+        }
+        let files = scan.single
+        let run: @MainActor () -> Void = { [weak self] in self?.addImages(files, to: id) }
+        if files.count > Self.dropConfirmationThreshold {
+            confirmation = ConfirmationInfo(
+                title: String(localized: "Add \(files.count) images to “\(project.name)”?"),
+                message: Self.nameList(files),
+                confirmTitle: String(localized: "Add Images"), action: run)
+        } else {
+            run()
+        }
+    }
+
+    private func importWallpapers(_ files: [URL]) {
+        var failures: [String] = []
+        var approximate: [String] = []
+        var last: UUID?
+        for url in files {
+            do {
+                let (project, result) = try store.importWallpaper(from: url, name: url.deletingPathExtension().lastPathComponent)
+                last = project.id
+                if result.usedFallback { approximate.append(url.lastPathComponent) }
+                if settings.activeProjectID == nil { settings.activeProjectID = project.id; saveSettings(); requestUpdate(force: true) }
+            } catch {
+                failures.append("\(url.lastPathComponent): \(ErrorText.describe(error))")
+            }
+        }
+        reloadProjects()
+        if let last { selection = .project(last) }
+        if !failures.isEmpty {
+            showAlert(String(localized: "Some Files Were Not Imported"), failures.joined(separator: "\n"))
+        } else if !approximate.isEmpty {
+            showAlert(String(localized: "Check the Times"),
+                      String(localized: "The metadata of these files does not describe a real sun path. The images were placed approximately:") + "\n" + approximate.joined(separator: "\n"))
+        }
+    }
+
+    private func extractImages(from url: URL, into id: UUID) {
+        perform {
+            _ = try store.extractImages(from: url, into: id, day: today)
+            didChangeImages(of: id)
+        }
+    }
+
+    /// Up to five file names, then "and N more".
+    private static func nameList(_ urls: [URL]) -> String {
+        let shown = urls.prefix(5).map(\.lastPathComponent).joined(separator: "\n")
+        let rest = urls.count - 5
+        return rest > 0 ? shown + "\n" + String(localized: "and \(rest) more") : shown
+    }
+
+    func replaceImageWithPanel(_ entryID: UUID, in id: UUID) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        perform {
+            _ = try store.replaceImage(of: entryID, with: url, in: id)
+            didChangeImages(of: id)
+        }
+    }
+
+    func removeEntry(_ entryID: UUID, from id: UUID) {
+        perform {
+            _ = try store.removeEntry(entryID, from: id)
+            reloadProjects()
+            if settings.activeProjectID == id { requestUpdate(force: true) }
+        }
+    }
+
+    func setLight(_ entryID: UUID, in id: UUID) {
+        perform {
+            _ = try store.update(id) { $0.lightEntryID = entryID }
+            didChangeMetadata(of: id)
+        }
+    }
+
+    func setDark(_ entryID: UUID, in id: UUID) {
+        perform {
+            _ = try store.update(id) { $0.darkEntryID = entryID }
+            didChangeMetadata(of: id)
+        }
+    }
+
+    /// Sets the wall-clock time at which an image appears today (PLAN §6.4).
+    /// Sets the phase so the entry shows at this wall-clock time on `day` (default: today).
+    func setTime(hour: Int, minute: Int, for entryID: UUID, in id: UUID, on day: SolarDay? = nil) {
+        guard let day = day ?? today, let project = project(id) else { return }
+        guard let instant = day.instant(hour: hour, minute: minute) else {
+            showAlert(String(localized: "Time Not Available"), ErrorText.describe(PhaseRules.EditError.outsideDay))
+            return
+        }
+        do {
+            let phase = try PhaseRules.phase(for: instant, entryID: entryID, in: project, on: day)
+            perform {
+                _ = try store.update(id) { p in
+                    if let i = p.entries.firstIndex(where: { $0.id == entryID }) { p.entries[i].phase = phase }
+                }
+                didChangeMetadata(of: id)
+            }
+        } catch {
+            showAlert(String(localized: "Time Not Available"), ErrorText.describe(error))
+        }
+    }
+
+    private func didChangeMetadata(of id: UUID) {
+        reloadProjects()
+        if settings.activeProjectID == id { requestUpdate(force: true) }
+    }
+
+    /// Rebuilds the master shortly after image changes, so it is ready when needed.
+    private func didChangeImages(of id: UUID) {
+        reloadProjects()
+        rebuildTasks[id]?.cancel()
+        rebuildTasks[id] = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, let self else { return }
+            rebuildTasks[id] = nil
+            guard self.project(id)?.masterIsCurrent == false, self.project(id)?.entries.isEmpty == false else { return }
+            _ = await rebuild(id)
+            if settings.activeProjectID == id { requestUpdate(force: true) }
+        }
+    }
+
+    /// Re-encodes the master in the background with progress (PLAN §8.1).
+    private func rebuild(_ id: UUID) async -> WallpaperProject? {
+        guard buildProgress[id] == nil else { return nil }
+        buildProgress[id] = 0
+        defer { buildProgress[id] = nil }
+        let store = self.store
+        let result = await Task.detached(priority: .userInitiated) { [weak self] in
+            try store.rebuildMaster(id) { done, total in
+                let fraction = Double(done) / Double(max(total, 1))
+                Task { @MainActor in self?.buildProgress[id] = fraction }
+            }
+        }.result
+        reloadProjects()
+        switch result {
+        case .success(let project):
+            return project
+        case .failure(let error):
+            lastError = ErrorText.describe(error)
+            return nil
+        }
+    }
+
+    // MARK: - Helpers
+
+    func thumbnailURL(for entry: ImageEntry, in projectID: UUID) async -> URL? {
+        let store = self.store
+        return await Task.detached(priority: .utility) { store.thumbnail(for: entry, in: projectID) }.value
+    }
+
+    func showAlert(_ title: String, _ message: String) {
+        alert = AlertInfo(title: title, message: message)
+    }
+
+    private func perform(_ work: () throws -> Void) {
+        do {
+            try work()
+        } catch {
+            showAlert(String(localized: "Something Went Wrong"), ErrorText.describe(error))
+        }
+    }
+
+    private func saveSettings() {
+        try? store.saveSettings(settings)
+    }
+}
