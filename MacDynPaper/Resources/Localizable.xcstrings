@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@%lld min" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$lld Min."
+          }
+        }
+      }
+    },
     "%lld Wallpapers Selected" : {
       "localizations" : {
         "en" : {
@@ -201,6 +211,26 @@
         }
       }
     },
+    "Appearance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erscheinungsbild"
+          }
+        }
+      }
+    },
+    "Appearance in System Settings is set to Auto, so macOS switches at its own times as well. Choose Light or Dark there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Erscheinungsbild steht in den Systemeinstellungen auf „Automatisch“, daher schaltet macOS zusätzlich zu eigenen Zeiten um. Wähle dort „Hell“ oder „Dunkel“."
+          }
+        }
+      }
+    },
     "At this time on the selected day. Click to change." : {
       "localizations" : {
         "de" : {
@@ -381,6 +411,36 @@
         }
       }
     },
+    "Dark mode at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkel um %@"
+          }
+        }
+      }
+    },
+    "Dark mode from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkel ab %@"
+          }
+        }
+      }
+    },
+    "Dark mode tomorrow at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunkel morgen um %@"
+          }
+        }
+      }
+    },
     "Day" : {
       "localizations" : {
         "de" : {
@@ -467,6 +527,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jedes wird ein eigenes Hintergrundbild."
+          }
+        }
+      }
+    },
+    "Earlier or later than sunrise" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früher oder später als Sonnenaufgang"
+          }
+        }
+      }
+    },
+    "Earlier or later than sunset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früher oder später als Sonnenuntergang"
           }
         }
       }
@@ -611,6 +691,46 @@
         }
       }
     },
+    "Light mode at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell um %@"
+          }
+        }
+      }
+    },
+    "Light mode from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell ab %@"
+          }
+        }
+      }
+    },
+    "Light mode from sunrise, dark mode from sunset, computed for the current location. A change you make in between holds until the next switch." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell ab Sonnenaufgang, Dunkel ab Sonnenuntergang, berechnet für den aktuellen Standort. Eine Änderung zwischendurch bleibt bis zum nächsten Umschalten bestehen."
+          }
+        }
+      }
+    },
+    "Light mode tomorrow at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hell morgen um %@"
+          }
+        }
+      }
+    },
     "Location" : {
       "localizations" : {
         "de" : {
@@ -637,6 +757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Ortungsdienste konnten den Standort dieses Macs nicht ermitteln."
+          }
+        }
+      }
+    },
+    "MacDynPaper may not switch the appearance. Allow it to control System Events under Privacy & Security › Automation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacDynPaper darf das Erscheinungsbild nicht umschalten. Erlaube unter „Datenschutz & Sicherheit › Automation“ die Steuerung von „System Events“."
           }
         }
       }
@@ -717,6 +847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folgetag"
+          }
+        }
+      }
+    },
+    "Next switch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Umschalten"
           }
         }
       }
@@ -837,6 +977,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur dynamische Hintergrundbilder"
+          }
+        }
+      }
+    },
+    "Open Appearance Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erscheinungsbild öffnen"
+          }
+        }
+      }
+    },
+    "Open Privacy Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz öffnen"
           }
         }
       }
@@ -1267,6 +1427,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sonne sinkt"
+          }
+        }
+      }
+    },
+    "Sunrise today: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenaufgang heute: %@"
+          }
+        }
+      }
+    },
+    "Sunset today: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenuntergang heute: %@"
+          }
+        }
+      }
+    },
+    "Switch between light and dark mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch zwischen Hell und Dunkel umschalten"
+          }
+        }
+      }
+    },
+    "The appearance could not be switched: %@ (%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Erscheinungsbild konnte nicht umgeschaltet werden: %1$@ (%2$lld)"
           }
         }
       }

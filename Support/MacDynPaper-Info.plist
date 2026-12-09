@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MacDynPaper switches between light and dark mode at sunrise and sunset.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>MacDynPaper uses your location to match the wallpaper to the sun.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

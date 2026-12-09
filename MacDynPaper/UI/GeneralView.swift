@@ -44,6 +44,10 @@ struct GeneralView: View {
                 }
             }
 
+            Section("Appearance") {
+                AppearanceView()
+            }
+
             Section("Location") {
                 LocationView()
             }

@@ -1,0 +1,62 @@
+import Foundation
+
+/// When to switch the system between light and dark mode (PLAN §15).
+///
+/// Light mode starts at sunrise, dark mode at sunset, each shifted by a user offset. Sunrise and
+/// sunset are the standard ones (upper limb at the horizon, with refraction: geometric altitude
+/// −0.833°), taken as a phase on the canonical scale (§6.1). Where the day has a full twilight
+/// band that is exactly the standard sunrise and sunset. Where it doesn't (polar day and night),
+/// the scale squeezes the bands, so there is still one switch to light and one to dark every day.
+public struct AppearanceSchedule: Hashable, Sendable {
+    public enum Mode: String, Codable, Sendable { case light, dark }
+
+    /// A switch to `mode` at `date`.
+    public struct Transition: Hashable, Sendable {
+        public var date: Date
+        public var mode: Mode
+        /// Sunrise or sunset before the offset.
+        public var base: Date
+    }
+
+    /// Canonical level of sunrise and sunset. Equals the real altitude on days with a full
+    /// twilight band, because the band −18 … 0 maps onto itself there.
+    public static let horizonLevel = -0.833
+    public static let sunrise = SolarPhase(half: .rising, level: horizonLevel)
+    public static let sunset = SolarPhase(half: .setting, level: horizonLevel)
+
+    /// Offsets in minutes; positive = later.
+    public var lightOffset: Int
+    public var darkOffset: Int
+
+    public init(lightOffset: Int = 0, darkOffset: Int = 0) {
+        self.lightOffset = lightOffset
+        self.darkOffset = darkOffset
+    }
+
+    /// The two transitions of one solar day, in order of time. Empty on unsupported days.
+    public func transitions(on day: SolarDay) -> [Transition] {
+        guard let rise = day.time(for: Self.sunrise), let set = day.time(for: Self.sunset) else { return [] }
+        return [
+            Transition(date: rise.addingTimeInterval(Double(lightOffset) * 60), mode: .light, base: rise),
+            Transition(date: set.addingTimeInterval(Double(darkOffset) * 60), mode: .dark, base: set),
+        ].sorted { $0.date < $1.date }
+    }
+
+    /// Transitions from the day before to the day after the solar day containing `date`, so that
+    /// offsets that push a switch across solar midnight are still found.
+    public func transitions(around date: Date, at coordinate: Coordinate) -> [Transition] {
+        let today = SolarDay.containing(date, at: coordinate)
+        let yesterday = SolarDay.containing(today.start.addingTimeInterval(-3_600), at: coordinate)
+        return [yesterday, today, today.next].flatMap(transitions(on:)).sorted { $0.date < $1.date }
+    }
+
+    /// The latest transition at or before `date`: its mode is the one that should be active.
+    public func current(at date: Date, coordinate: Coordinate) -> Transition? {
+        transitions(around: date, at: coordinate).last { $0.date <= date }
+    }
+
+    /// The first transition after `date`.
+    public func next(after date: Date, coordinate: Coordinate) -> Transition? {
+        transitions(around: date, at: coordinate).first { $0.date > date }
+    }
+}

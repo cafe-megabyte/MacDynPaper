@@ -58,6 +58,13 @@ final class AppModel {
     /// Refreshed on every update so that day-dependent views recompute.
     private(set) var now = Date()
 
+    // Light/dark mode (PLAN §15).
+    private(set) var nextAppearanceSwitch: AppearanceSchedule.Transition?
+    private(set) var appearanceError: SystemAppearance.Failure?
+    private(set) var systemSwitchesAppearance = SystemAppearance.switchesAutomatically
+    /// The switch last applied, so that a manual change holds until the next switch.
+    @ObservationIgnored private var appliedAppearance: AppearanceSchedule.Transition?
+
     @ObservationIgnored private var updateTask: Task<Void, Never>?
     @ObservationIgnored private var updatePending = false
     @ObservationIgnored private var forcePending = false
@@ -74,6 +81,7 @@ final class AppModel {
         scheduler = UpdateScheduler(model: self)
         cleanUpOutputs()
         requestUpdate()
+        updateAppearance()
     }
 
     func markLaunched() {
@@ -138,6 +146,7 @@ final class AppModel {
         saveSettings()
         if mode == .automatic { location.start() } else { location.stop() }
         requestUpdate(force: true)
+        updateAppearance()
     }
 
     func setManualLocation(_ place: Place) {
@@ -146,6 +155,7 @@ final class AppModel {
         saveSettings()
         location.stop()
         requestUpdate(force: true)
+        updateAppearance()
     }
 
     private func didReceiveFix(_ coordinate: Coordinate) {
@@ -153,6 +163,91 @@ final class AppModel {
         saveSettings()
         // The projection stamp ignores moves below 25 km, so this only recomputes on real moves.
         requestUpdate()
+        updateAppearance()
+    }
+
+    // MARK: - Light and dark mode (PLAN §15)
+
+    func setAppearance(_ appearance: AppearanceSettings) {
+        let wasEnabled = settings.appearance.enabled
+        settings.appearance = appearance
+        saveSettings()
+        // Switching on, or moving a switch, applies the mode due now.
+        if appearance.enabled { appliedAppearance = nil }
+        guard appearance.enabled, !wasEnabled else {
+            if !appearance.enabled { appearanceError = nil }
+            updateAppearance()
+            return
+        }
+        // Switching on: ask for permission at once, even if no switch is due right now.
+        Task {
+            appearanceError = await SystemAppearance.requestPermission()
+            updateAppearance()
+        }
+    }
+
+    /// Updates the permission notice without asking (the user may have changed it in System Settings).
+    func refreshAppearancePermission() {
+        guard settings.appearance.enabled else { return }
+        Task {
+            let denied = await SystemAppearance.isDenied()
+            if denied, appearanceError == nil {
+                appearanceError = SystemAppearance.Failure(code: Int(errAEEventNotPermitted), message: "")
+            } else if !denied, appearanceError?.isNotPermitted == true {
+                appearanceError = nil
+                appliedAppearance = nil
+                updateAppearance()
+            }
+        }
+    }
+
+    /// Today's switches at the current location, with the user's offsets.
+    var appearanceTransitions: [AppearanceSchedule.Transition] {
+        guard let today else { return [] }
+        return settings.appearance.schedule.transitions(on: today)
+    }
+
+    /// Applies the mode due now if a switch has passed since the last one applied, and arms the
+    /// timer for the next switch. Between switches a manual change in System Settings holds.
+    func updateAppearance() {
+        refreshSystemAppearance()
+        let appearance = settings.appearance
+        guard appearance.enabled, let (coordinate, _) = resolvedLocation else {
+            nextAppearanceSwitch = nil
+            scheduler?.scheduleAppearance(at: nil)
+            return
+        }
+        let date = Date()
+        now = date
+        let schedule = appearance.schedule
+        nextAppearanceSwitch = schedule.next(after: date, coordinate: coordinate)
+        scheduler?.scheduleAppearance(at: nextAppearanceSwitch?.date)
+
+        guard let due = schedule.current(at: date, coordinate: coordinate), !Self.isSame(due, appliedAppearance) else { return }
+        appliedAppearance = due
+        guard SystemAppearance.current != due.mode else { appearanceError = nil; return }
+        Task {
+            do throws(SystemAppearance.Failure) {
+                try await SystemAppearance.set(due.mode)
+                appearanceError = nil
+            } catch {
+                appearanceError = error
+                // Try again at the next trigger (wake, timer, settings change).
+                if appliedAppearance == due { appliedAppearance = nil }
+            }
+            refreshSystemAppearance()
+        }
+    }
+
+    func refreshSystemAppearance() {
+        systemSwitchesAppearance = SystemAppearance.switchesAutomatically
+    }
+
+    /// The same switch, even if a small location or clock change moved it a little. Switches of
+    /// the same mode are about a day apart.
+    private static func isSame(_ a: AppearanceSchedule.Transition, _ b: AppearanceSchedule.Transition?) -> Bool {
+        guard let b else { return false }
+        return a.mode == b.mode && abs(a.date.timeIntervalSince(b.date)) < 6 * 3_600
     }
 
     // MARK: - Pause / activation

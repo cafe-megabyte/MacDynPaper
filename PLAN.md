@@ -588,6 +588,7 @@ MacDynPaper/                app target
                             LoginItem, LaunchDetector
     Model/                  AppModel (observable UI state), ErrorText
     Scheduling/             UpdateScheduler
+    Appearance/             SystemAppearance (reads and sets light/dark mode, §15)
     Location/               LocationProvider, PlaceSearch
     UI/                     MainView, SidebarView, GeneralView, LocationView, ProjectView,
                             ImageRow, SunGlyph, FileDrop (drop target modifier)
@@ -598,7 +599,8 @@ Support/                    MacDynPaper-Info.plist (preprocessed, build number),
 MacDynPaperKit/             local Swift package
     Package.swift
     Sources/MacDynPaperKit/
-        Solar/              SolarCalculator, SolarDay, PhaseMapper, SunPathFit, MacOSSun
+        Solar/              SolarCalculator, SolarDay, PhaseMapper, SunPathFit, MacOSSun,
+                            AppearanceSchedule (§15)
         Model/              WallpaperProject, ImageEntry, SolarPhase, AppSettings, ProjectStore,
                             ImageScan (classifies dropped files and folders)
         HEIC/               DesktopMetadata (solar/apr/h24 plist + XMP), ISOBMFF, HEICReader,
@@ -615,7 +617,8 @@ MacDynPaperKit/             local Swift package
                             SolarTests (solar, mapper, fit, rules, calendar helpers,
                             original timing, macOS sun model), HEICTests (metadata,
                             patcher, build, store, import, drop scan and extract, current
-                            image, written metadata evaluated like macOS)
+                            image, written metadata evaluated like macOS),
+                            AppearanceTests (light/dark switch times, §15)
     Tests/Fixtures/         SolarSample.heic: 16 desert scenes, 160 × 90, 17 KB, with the sun
                             positions of Apple's Mojave wallpaper (written by `mdp fixture`)
 ```
@@ -626,3 +629,33 @@ and *Dusk* (dark: sun high in the west, violet sky). `hidden-specializations` sh
 one of them per appearance (an `AppIcon.appiconset` would ignore appearance variants on
 macOS). The README shows exports of both in `docs/images/`. Regenerate the layers with
 `swift Support/AppIcon.swift light|dark <out.png>` (1024 px, full bleed).
+
+## 15. Light and dark mode
+
+macOS' own "Auto" appearance switches at times that often do not match sunrise and sunset at
+the Mac's location, like its handling of the wallpapers (§13 R6). MacDynPaper can take over:
+a switch in General, off by default (`AppSettings.appearance`).
+
+- **Times.** Light mode starts at sunrise, dark mode at sunset, at the resolved location
+  (§11, not macOS' sun model). Sunrise and sunset are the standard ones (geometric altitude
+  −0.833°: refraction plus the sun's radius), so they match published times. They are taken
+  as the phase `level = −0.833` on the canonical scale (§6.1): on days with a full twilight
+  band that is exactly the standard time; in polar day and night the squeezed bands still
+  give one switch to light before noon and one to dark after it.
+- **Offsets.** Each switch has its own offset in minutes, relative to the computed time
+  (−180 … +180, steps of 5). General shows today's sunrise and sunset, the resulting switch
+  times and the next switch.
+- **Applying.** There is no public API, so the app asks System Events
+  (`tell appearance preferences to set dark mode to …`) through `NSAppleScript` on a
+  background queue. This needs the `com.apple.security.automation.apple-events`
+  entitlement, `NSAppleEventsUsageDescription` and the user's consent (Privacy & Security ›
+  Automation); a denial shows a notice with a button to that pane. Nothing is sent when the
+  system already shows the due mode.
+- **Manual changes hold** until the next switch: the app applies a mode only when a switch
+  has passed since the one it last applied (same mode within 6 h counts as the same switch,
+  so small location or clock changes do not re-apply). Switching the feature on or changing
+  an offset applies the mode due now.
+- **Triggers:** a timer at the next switch (5 s tolerance), launch, wake, clock and time-zone
+  changes, location changes. Pause (§10) affects only the wallpaper.
+- If macOS' Appearance is set to Auto, General warns that macOS will switch as well and
+  links to the Appearance settings; the app does not change that setting itself.

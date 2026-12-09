@@ -27,6 +27,23 @@
       },
       "shouldTranslate" : false
     },
+    "NSAppleEventsUsageDescription" : {
+      "comment" : "Privacy - AppleEvents Sending Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacDynPaper schaltet bei Sonnenaufgang und Sonnenuntergang zwischen hellem und dunklem Erscheinungsbild um."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacDynPaper switches between light and dark mode at sunrise and sunset."
+          }
+        }
+      }
+    },
     "NSLocationUsageDescription" : {
       "comment" : "Privacy - Location Usage Description",
       "localizations" : {

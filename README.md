@@ -38,6 +38,8 @@ in Madrid in June.
 - **Look ahead.** A preview slider shows the times on any day of the year, next to the times
   of the original file, so you can see what the app changes.
 - **Light and dark mode.** Choose which picture to show when you set a static appearance.
+  Optionally, MacDynPaper switches the Mac between light and dark mode itself, at sunrise
+  and sunset where you are, each shifted by as many minutes as you like.
 - **Invisible.** MacDynPaper runs in the background with no Dock icon and no menu bar item.
   Open it again from the Applications folder or Spotlight when you want to change
   something.

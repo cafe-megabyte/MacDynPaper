@@ -62,6 +62,12 @@ public struct AppSettings: Codable, Hashable, Sendable {
         get { macOSSunStored ?? .automatic }
         set { macOSSunStored = newValue }
     }
+    /// Automatic light/dark mode switching (PLAN §15); `nil` (not stored) means off.
+    public var appearanceStored: AppearanceSettings?
+    public var appearance: AppearanceSettings {
+        get { appearanceStored ?? AppearanceSettings() }
+        set { appearanceStored = newValue }
+    }
     /// `false` until the app has run once (first-run flow).
     public var hasLaunchedBefore: Bool
 
@@ -71,4 +77,23 @@ public struct AppSettings: Codable, Hashable, Sendable {
     }
 
     public var isPaused: Bool { pauseReason != nil }
+}
+
+/// Automatic light/dark mode switching (PLAN §15).
+public struct AppearanceSettings: Codable, Hashable, Sendable {
+    public var enabled: Bool
+    /// Minutes after sunrise (negative: before) at which light mode starts.
+    public var lightOffset: Int
+    /// Minutes after sunset (negative: before) at which dark mode starts.
+    public var darkOffset: Int
+
+    public init(enabled: Bool = false, lightOffset: Int = 0, darkOffset: Int = 0) {
+        self.enabled = enabled
+        self.lightOffset = lightOffset
+        self.darkOffset = darkOffset
+    }
+
+    public var schedule: AppearanceSchedule {
+        AppearanceSchedule(lightOffset: lightOffset, darkOffset: darkOffset)
+    }
 }
