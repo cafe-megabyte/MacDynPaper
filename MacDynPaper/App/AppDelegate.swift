@@ -63,13 +63,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     @objc func addImages(_ sender: Any?) {
-        if case .project(let id) = model.selection { model.addImagesWithPanel(to: id) }
+        if let id = model.selectedProjectID { model.addImagesWithPanel(to: id) }
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(addImages(_:)) {
-            if case .project = model.selection { return true }
-            return false
+            return model.selectedProjectID != nil
         }
         return true
     }

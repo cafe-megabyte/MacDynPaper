@@ -11,6 +11,46 @@
         }
       }
     },
+    "%lld Wallpapers Selected" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wallpaper Selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wallpapers Selected"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hintergrundbild ausgewählt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hintergrundbilder ausgewählt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld images" : {
       "localizations" : {
         "en" : {
@@ -361,6 +401,26 @@
         }
       }
     },
+    "Delete %lld Wallpapers?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Hintergrundbilder löschen?"
+          }
+        }
+      }
+    },
+    "Delete %lld Wallpapers…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Hintergrundbilder löschen …"
+          }
+        }
+      }
+    },
     "Delete “%@”?" : {
       "localizations" : {
         "de" : {
@@ -447,16 +507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Von den Ortungsdiensten"
-          }
-        }
-      }
-    },
-    "General" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allgemein"
           }
         }
       }
@@ -771,6 +821,16 @@
         }
       }
     },
+    "One of them is the active wallpaper. It stays on the desktop but will no longer be updated." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eines davon ist das aktive Hintergrundbild. Es bleibt auf dem Schreibtisch, wird aber nicht mehr aktualisiert."
+          }
+        }
+      }
+    },
     "Only Dynamic Wallpapers" : {
       "localizations" : {
         "de" : {
@@ -991,6 +1051,16 @@
         }
       }
     },
+    "Right-click or Control-click the selection to delete them all at once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke mit der rechten Maustaste oder bei gedrückter ctrl-Taste auf die Auswahl, um alle auf einmal zu löschen."
+          }
+        }
+      }
+    },
     "Running" : {
       "localizations" : {
         "de" : {
@@ -1047,6 +1117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktivieren"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
           }
         }
       }
@@ -1357,6 +1437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Hintergrundbild-Projekt wird in den Papierkorb gelegt."
+          }
+        }
+      }
+    },
+    "The wallpaper projects are moved to the Trash." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Hintergrundbild-Projekte werden in den Papierkorb gelegt."
           }
         }
       }

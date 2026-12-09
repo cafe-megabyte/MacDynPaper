@@ -4,7 +4,7 @@ import Observation
 import UniformTypeIdentifiers
 
 enum SidebarItem: Hashable {
-    case general
+    case settings
     case project(UUID)
 }
 
@@ -45,7 +45,8 @@ final class AppModel {
 
     private(set) var settings: AppSettings
     private(set) var projects: [WallpaperProject] = []
-    var selection: SidebarItem? = .general
+    /// Sidebar selection; several wallpapers can be selected at once.
+    var selection: Set<SidebarItem> = [.settings]
     var alert: AlertInfo?
     var confirmation: ConfirmationInfo?
 
@@ -85,6 +86,17 @@ final class AppModel {
     func project(_ id: UUID) -> WallpaperProject? { projects.first { $0.id == id } }
 
     var activeProject: WallpaperProject? { settings.activeProjectID.flatMap(project) }
+
+    /// The selected wallpapers that still exist, in list order.
+    var selectedProjectIDs: [UUID] {
+        projects.map(\.id).filter { selection.contains(.project($0)) }
+    }
+
+    /// The selected wallpaper when exactly one is selected.
+    var selectedProjectID: UUID? {
+        let ids = selectedProjectIDs
+        return ids.count == 1 ? ids[0] : nil
+    }
 
     // MARK: - Location (PLAN §11)
 
@@ -304,7 +316,7 @@ final class AppModel {
         perform {
             let project = try store.createEmpty(name: String(localized: "New Wallpaper"))
             reloadProjects()
-            selection = .project(project.id)
+            selection = [.project(project.id)]
         }
     }
 
@@ -321,7 +333,7 @@ final class AppModel {
         perform {
             let (project, result) = try store.importWallpaper(from: url, name: url.deletingPathExtension().lastPathComponent)
             reloadProjects()
-            selection = .project(project.id)
+            selection = [.project(project.id)]
             if result.usedFallback {
                 showAlert(String(localized: "Check the Times"),
                           String(localized: "The metadata of this file does not describe a real sun path. The images were placed approximately."))
@@ -347,21 +359,26 @@ final class AppModel {
         perform {
             let copy = try store.duplicate(id, name: String(localized: "\(original.name) Copy"))
             reloadProjects()
-            selection = .project(copy.id)
+            selection = [.project(copy.id)]
         }
     }
 
-    func delete(_ id: UUID) {
-        perform {
-            try store.delete(id)
-            if settings.activeProjectID == id {
-                // The wallpaper stays in place; updates stop (PLAN §10).
-                settings.activeProjectID = nil
-                saveSettings()
-            }
-            if selection == .project(id) { selection = .general }
+    func delete(_ ids: [UUID]) {
+        defer {
+            if selection.isEmpty { selection = [.settings] }
             reloadProjects()
             scheduleNext()
+        }
+        perform {
+            for id in ids {
+                try store.delete(id)
+                if settings.activeProjectID == id {
+                    // The wallpaper stays in place; updates stop (PLAN §10).
+                    settings.activeProjectID = nil
+                    saveSettings()
+                }
+                selection.remove(.project(id))
+            }
         }
     }
 
@@ -413,7 +430,7 @@ final class AppModel {
                 let project = try store.createEmpty(name: url.deletingPathExtension().lastPathComponent)
                 _ = try store.addImages([url], to: project.id, day: today)
                 reloadProjects()
-                selection = .project(project.id)
+                selection = [.project(project.id)]
                 didChangeImages(of: project.id)
             }
             return
@@ -484,7 +501,7 @@ final class AppModel {
             }
         }
         reloadProjects()
-        if let last { selection = .project(last) }
+        if let last { selection = [.project(last)] }
         if !failures.isEmpty {
             showAlert(String(localized: "Some Files Were Not Imported"), failures.joined(separator: "\n"))
         } else if !approximate.isEmpty {

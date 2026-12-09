@@ -9,11 +9,18 @@ struct MainView: View {
             SidebarView()
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
         } detail: {
-            switch model.selection {
-            case .project(let id) where model.project(id) != nil:
+            let selected = model.selectedProjectIDs
+            if selected.count > 1 {
+                ContentUnavailableView {
+                    Label("\(selected.count) Wallpapers Selected", systemImage: "photo.stack")
+                } description: {
+                    Text("Right-click or Control-click the selection to delete them all at once.")
+                }
+                .navigationTitle(Text("Wallpapers"))
+            } else if let id = selected.first {
                 ProjectView(projectID: id)
                     .id(id)
-            default:
+            } else {
                 GeneralView()
             }
         }

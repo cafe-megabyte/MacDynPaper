@@ -50,7 +50,7 @@ struct GeneralView: View {
         }
         .formStyle(.grouped)
         .fileDrop { model.handleDrop($0, on: .newProjects) }
-        .navigationTitle(Text("General"))
+        .navigationTitle(Text("Settings"))
     }
 
     private var stateText: String {
