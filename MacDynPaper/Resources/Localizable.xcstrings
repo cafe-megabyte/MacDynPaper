@@ -671,12 +671,42 @@
         }
       }
     },
+    "Import All %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld importieren"
+          }
+        }
+      }
+    },
+    "Import Anyway" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trotzdem importieren"
+          }
+        }
+      }
+    },
     "Import Dynamic Wallpaper…" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dynamisches Hintergrundbild importieren …"
+          }
+        }
+      }
+    },
+    "Import Only New Ones" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur neue importieren"
           }
         }
       }
@@ -847,6 +877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name"
+          }
+        }
+      }
+    },
+    "Names already taken" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen schon vergeben"
           }
         }
       }
@@ -1731,6 +1771,26 @@
         }
       }
     },
+    "There is already a wallpaper with this name. If you import it anyway, both have the same name in the list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt schon ein Hintergrundbild mit diesem Namen. Wenn du es trotzdem importierst, stehen beide mit demselben Namen in der Liste."
+          }
+        }
+      }
+    },
+    "These files would get the same name as another wallpaper:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Dateien bekämen denselben Namen wie ein anderes Hintergrundbild:"
+          }
+        }
+      }
+    },
     "This file is not a dynamic wallpaper. Create a new empty wallpaper and add the images instead." : {
       "localizations" : {
         "de" : {
@@ -1977,6 +2037,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS berechnet die Sonne am Standort dieses Macs, wenn es ihn kennt, sonst ohne Standort. Bei einem dynamischen Hintergrundbild steht dann in den Systemeinstellungen › Hintergrundbild „abhängig von deinem Standort“. Wechseln die Bilder zur falschen Zeit, probiere die andere Einstellung. Gilt für alle Hintergrundbilder."
+          }
+        }
+      }
+    },
+    "“%@” already exists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ gibt es schon"
           }
         }
       }

@@ -31,6 +31,9 @@ struct MainView: View {
                isPresented: Binding(get: { model.confirmation != nil }, set: { if !$0 { model.confirmation = nil } }),
                presenting: model.confirmation) { info in
             Button(info.confirmTitle) { info.action() }
+            if let alternative = info.alternative {
+                Button(alternative.title) { alternative.action() }
+            }
             Button("Cancel", role: .cancel) {}
         } message: { info in
             Text(verbatim: info.message)

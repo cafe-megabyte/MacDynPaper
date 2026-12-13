@@ -32,6 +32,18 @@ public enum Importer {
         public var usedFallback: Bool
     }
 
+    /// The name a wallpaper gets when `file` is imported.
+    public static func name(for file: URL) -> String {
+        file.deletingPathExtension().lastPathComponent
+    }
+
+    /// The files whose ``name(for:)`` is already taken, by an existing wallpaper or by an earlier
+    /// file in the list. Like file names in the Finder, names are compared ignoring case.
+    public static func filesWithTakenNames(_ files: [URL], existing: [String]) -> [URL] {
+        var taken = Set(existing.map { $0.lowercased() })
+        return files.filter { !taken.insert(name(for: $0).lowercased()).inserted }
+    }
+
     public static func phases(for metadata: DesktopMetadata, imageCount: Int) throws -> Result {
         let result: Result
         switch metadata {

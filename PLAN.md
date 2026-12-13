@@ -554,6 +554,10 @@ carries `solar`/`apr`/`h24` metadata):
   - otherwise add the single images.
 - More than 5 files ask for confirmation first, listing up to 5 names ("and N more"), so a
   wrongly dropped folder does no harm.
+- If a new wallpaper would get the name of an existing one (compared ignoring case), the app
+  warns first: import anyway or cancel, and for several files also import only the new ones.
+  This replaces the question about more than 5 files. It also applies to Import Dynamic
+  Wallpaper…, but not to images added to a project: their file names are not kept.
 
 **Year preview** (below the project header, separated by a divider: it changes only the
 list, never the desktop):

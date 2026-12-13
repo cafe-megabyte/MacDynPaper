@@ -18,13 +18,14 @@ struct AlertInfo: Identifiable {
     var message: String
 }
 
-/// A question with a confirm and a cancel button.
+/// A question with a confirm and a cancel button, and optionally another choice.
 struct ConfirmationInfo: Identifiable {
     let id = UUID()
     var title: String
     var message: String
     var confirmTitle: String
     var action: @MainActor () -> Void
+    var alternative: (title: String, action: @MainActor () -> Void)?
 }
 
 /// Where files were dropped (PLAN §12, drag and drop).
@@ -423,12 +424,43 @@ final class AppModel {
         panel.allowsMultipleSelection = false
         panel.message = String(localized: "Choose a dynamic wallpaper (.heic) to import.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        importWallpaper(from: url)
+        warnAboutTakenNames([url]) { [weak self] _ in self?.importWallpaper(from: url) }
+    }
+
+    /// Runs `action` with the files to import. If names are already taken, asks first
+    /// (PLAN §12).
+    private func warnAboutTakenNames(_ files: [URL], importing action: @escaping @MainActor ([URL]) -> Void) {
+        let taken = Importer.filesWithTakenNames(files, existing: projects.map(\.name))
+        guard !taken.isEmpty else {
+            action(files)
+            return
+        }
+        if files.count == 1 {
+            confirmation = ConfirmationInfo(
+                title: String(localized: "“\(Importer.name(for: files[0]))” already exists"),
+                message: String(localized: "There is already a wallpaper with this name. If you import it anyway, both have the same name in the list."),
+                confirmTitle: String(localized: "Import Anyway"),
+                action: { action(files) })
+            return
+        }
+        var question = ConfirmationInfo(
+            title: String(localized: "Names already taken"),
+            message: String(localized: "These files would get the same name as another wallpaper:") + "\n" + Self.nameList(taken),
+            confirmTitle: String(localized: "Import All \(files.count)"),
+            action: { action(files) })
+        let new = files.filter { !taken.contains($0) }
+        if !new.isEmpty {
+            // The careful choice comes first: it is the default button.
+            question.alternative = (title: question.confirmTitle, action: question.action)
+            question.confirmTitle = String(localized: "Import Only New Ones")
+            question.action = { action(new) }
+        }
+        confirmation = question
     }
 
     func importWallpaper(from url: URL) {
         perform {
-            let (project, result) = try store.importWallpaper(from: url, name: url.deletingPathExtension().lastPathComponent)
+            let (project, result) = try store.importWallpaper(from: url, name: Importer.name(for: url))
             reloadProjects()
             selection = [.project(project.id)]
             if result.usedFallback {
@@ -533,13 +565,7 @@ final class AppModel {
         // A lone single image is fine: it starts a new wallpaper.
         if scan.dynamic.isEmpty, scan.single.count == 1 {
             let url = scan.single[0]
-            perform {
-                let project = try store.createEmpty(name: url.deletingPathExtension().lastPathComponent)
-                _ = try store.addImages([url], to: project.id, day: today)
-                reloadProjects()
-                selection = [.project(project.id)]
-                didChangeImages(of: project.id)
-            }
+            warnAboutTakenNames([url]) { [weak self] _ in self?.createProject(fromImage: url) }
             return
         }
         guard scan.single.isEmpty else {
@@ -548,14 +574,26 @@ final class AppModel {
             return
         }
         let files = scan.dynamic
-        let run: @MainActor () -> Void = { [weak self] in self?.importWallpapers(files) }
-        if files.count > Self.dropConfirmationThreshold {
+        let importFiles: @MainActor ([URL]) -> Void = { [weak self] in self?.importWallpapers($0) }
+        let hasTakenNames = !Importer.filesWithTakenNames(files, existing: projects.map(\.name)).isEmpty
+        // One question is enough: the one about names also says how many files there are.
+        if files.count > Self.dropConfirmationThreshold, !hasTakenNames {
             confirmation = ConfirmationInfo(
                 title: String(localized: "Import \(files.count) dynamic wallpapers?"),
                 message: Self.nameList(files) + "\n\n" + String(localized: "Each becomes its own wallpaper."),
-                confirmTitle: String(localized: "Import"), action: run)
+                confirmTitle: String(localized: "Import"), action: { importFiles(files) })
         } else {
-            run()
+            warnAboutTakenNames(files, importing: importFiles)
+        }
+    }
+
+    private func createProject(fromImage url: URL) {
+        perform {
+            let project = try store.createEmpty(name: Importer.name(for: url))
+            _ = try store.addImages([url], to: project.id, day: today)
+            reloadProjects()
+            selection = [.project(project.id)]
+            didChangeImages(of: project.id)
         }
     }
 
@@ -599,7 +637,7 @@ final class AppModel {
         var last: UUID?
         for url in files {
             do {
-                let (project, result) = try store.importWallpaper(from: url, name: url.deletingPathExtension().lastPathComponent)
+                let (project, result) = try store.importWallpaper(from: url, name: Importer.name(for: url))
                 last = project.id
                 if result.usedFallback { approximate.append(url.lastPathComponent) }
                 if settings.activeProjectID == nil { settings.activeProjectID = project.id; saveSettings(); requestUpdate(force: true) }

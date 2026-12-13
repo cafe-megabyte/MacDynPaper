@@ -436,6 +436,22 @@ let mojavePoints: [SolarPoint] = [
     }
 }
 
+@Suite struct TakenNameTests {
+    func files(_ paths: String...) -> [URL] { paths.map { URL(fileURLWithPath: $0) } }
+
+    @Test func findsTakenNames() {
+        let dropped = files("/a/Mojave.heic", "/a/Alps.heic", "/b/alps.HEIC", "/a/mojave 2.heic")
+        // "alps" repeats a name from the same list.
+        #expect(Importer.filesWithTakenNames(dropped, existing: ["mojave", "Mine"]) == [dropped[0], dropped[2]])
+        #expect(Importer.filesWithTakenNames(files("/a/Mojave.heic"), existing: []).isEmpty)
+    }
+
+    /// File names may come decomposed (“u” + “¨”), typed names are composed.
+    @Test func ignoresUnicodeForm() {
+        #expect(Importer.filesWithTakenNames(files("/a/Mu\u{308}nchen.heic"), existing: ["M\u{FC}nchen"]).count == 1)
+    }
+}
+
 @Suite struct FavoriteTests {
     @Test func favoriteIsStoredAndNotDuplicated() throws {
         let dir = try tempDirectory()
