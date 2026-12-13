@@ -361,6 +361,16 @@
         }
       }
     },
+    "Click an image in the list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf ein Bild in der Liste."
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "de" : {
@@ -951,6 +961,16 @@
         }
       }
     },
+    "No Image Selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Bild ausgewählt"
+          }
+        }
+      }
+    },
     "No Images" : {
       "localizations" : {
         "de" : {
@@ -1407,6 +1427,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle einblenden"
+          }
+        }
+      }
+    },
+    "Show large" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groß anzeigen"
+          }
+        }
+      }
+    },
+    "Show large (Space)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groß anzeigen (Leertaste)"
           }
         }
       }

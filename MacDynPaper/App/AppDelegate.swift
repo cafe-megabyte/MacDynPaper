@@ -5,6 +5,7 @@ import MacDynPaperKit
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     let model = AppModel()
     private var windowController: MainWindowController?
+    private var previewController: PreviewPanelController?
     private var launchedAsLoginItem = false
 
     // MARK: - Lifecycle
@@ -41,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if windowController == nil {
             windowController = MainWindowController(model: model)
             windowController?.window?.delegate = self
+            model.onPreviewChange = { [weak self] in self?.showPreview($0) }
         }
         NSApp.setActivationPolicy(.regular)
         windowController?.showWindow(nil)
@@ -48,7 +50,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NSApp.activate()
     }
 
+    private func showPreview(_ show: Bool) {
+        guard show else { previewController?.hide(); return }
+        let controller = previewController ?? PreviewPanelController(model: model)
+        previewController = controller
+        controller.show(beside: windowController?.window)
+    }
+
     func windowWillClose(_ notification: Notification) {
+        model.isPreviewOpen = false
         NSApp.setActivationPolicy(.accessory)
     }
 

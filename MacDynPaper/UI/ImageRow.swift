@@ -23,22 +23,25 @@ struct ImageRow: View {
     let originalMoment: OriginalTiming.Moment?
     /// Set for the image that is (or would be) on the desktop right now.
     let now: NowState?
+    /// Shows this image in the floating preview.
+    let onPreview: () -> Void
 
+    @State private var isOverThumbnail = false
     @State private var thumbnail: NSImage?
     @State private var editingTime = false
     @State private var pickedTime = Date()
 
     var body: some View {
         HStack(spacing: 12) {
-            thumbnailView
+            previewButton
             if showsOriginal { originalTime }
             timeButton
             if let day, let item {
                 SunGlyph(day: day, time: item.time, altitude: item.position.altitude, band: entry.phase.band)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(bandText)
-                Text(halfText).font(.caption).foregroundStyle(.secondary)
+                Text(entry.phase.bandText)
+                Text(entry.phase.halfText).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             if let now { nowBadge(now) }
@@ -69,6 +72,26 @@ struct ImageRow: View {
                 thumbnail = NSImage(contentsOf: url)
             }
         }
+    }
+
+    private var previewButton: some View {
+        Button(action: onPreview) {
+            thumbnailView
+                .overlay {
+                    if isOverThumbnail {
+                        Image(systemName: "plus.magnifyingglass")
+                            .font(.title3.weight(.medium))
+                            .foregroundStyle(.white)
+                            .padding(7)
+                            .background(Circle().fill(.black.opacity(0.55)))
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isOverThumbnail = $0 }
+        .help(Text("Show large (Space)"))
+        .accessibilityLabel(Text("Show large"))
     }
 
     private var thumbnailView: some View {
@@ -182,27 +205,13 @@ struct ImageRow: View {
             }
             .padding(14)
             .frame(width: 240)
+            .onAppear { model.isEditingTime = true }
+            .onDisappear { model.isEditingTime = false }
         }
     }
 
     private var dayText: String {
         (day?.noon ?? Date()).formatted(.dateTime.day().month(.wide))
-    }
-
-    private var bandText: String {
-        switch entry.phase.band {
-        case .night: String(localized: "Night")
-        case .twilight: String(localized: "Twilight")
-        case .day: String(localized: "Day")
-        }
-    }
-
-    private var halfText: String {
-        switch entry.phase.level {
-        case 90: String(localized: "Sun at its highest")
-        case -90: String(localized: "Sun at its lowest")
-        default: entry.phase.half == .rising ? String(localized: "Sun rising") : String(localized: "Sun setting")
-        }
     }
 
     private func nowBadge(_ state: NowState) -> some View {

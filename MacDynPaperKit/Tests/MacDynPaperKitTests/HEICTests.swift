@@ -436,6 +436,23 @@ let mojavePoints: [SolarPoint] = [
     }
 }
 
+@Suite struct PreviewImageTests {
+    @Test func showsTheEntrysImage() throws {
+        let dir = try tempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = ProjectStore(root: dir)
+        let (project, _) = try store.importWallpaper(from: fixture, name: "Mojave")
+        for entry in project.entries {
+            let image = try #require(store.previewImage(for: entry, in: project.id))
+            // Small images are not enlarged.
+            #expect(image.width == 160 && image.height == 90)
+        }
+        let reader = try HEICReader(url: fixture)
+        #expect(reader.image(at: 3, maxPixelSize: 80)?.width == 80)
+        #expect(reader.image(at: 99, maxPixelSize: 80) == nil)
+    }
+}
+
 @Suite struct TakenNameTests {
     func files(_ paths: String...) -> [URL] { paths.map { URL(fileURLWithPath: $0) } }
 

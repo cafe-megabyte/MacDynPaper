@@ -47,7 +47,26 @@ final class AppModel {
     private(set) var settings: AppSettings
     private(set) var projects: [WallpaperProject] = []
     /// Sidebar selection; several wallpapers can be selected at once.
-    var selection: Set<SidebarItem> = [.settings]
+    var selection: Set<SidebarItem> = [.settings] {
+        didSet {
+            guard selection != oldValue else { return }
+            selectedImageID = nil
+            previewDay = nil
+            if selectedProjectID == nil { isPreviewOpen = false }
+        }
+    }
+    /// The selected image of the selected wallpaper; the preview panel shows it.
+    var selectedImageID: UUID?
+    /// Whether the floating preview is open (PLAN §12).
+    var isPreviewOpen = false {
+        didSet { if isPreviewOpen != oldValue { onPreviewChange?(isPreviewOpen) } }
+    }
+    /// While the popover for an image's time is open. The list still gets its keys first and
+    /// must not close the preview with them.
+    @ObservationIgnored var isEditingTime = false
+    @ObservationIgnored var onPreviewChange: ((Bool) -> Void)?
+    /// Day of the year shown in the image list; `nil` follows today (PLAN §12, year preview).
+    var previewDay: Int?
     var alert: AlertInfo?
     var confirmation: ConfirmationInfo?
 
@@ -129,6 +148,19 @@ final class AppModel {
     /// The solar day containing `date` at the current location (year preview, PLAN §12).
     func solarDay(containing date: Date) -> SolarDay? {
         resolvedLocation.map { SolarDay.containing(date, at: $0.coordinate) }
+    }
+
+    /// The solar day the image list shows: today's, or that of the year preview.
+    var shownDay: SolarDay? {
+        solarDay(containing: previewDay.map(date(ofDay:)) ?? now)
+    }
+
+    /// Local noon of the given day of the current year.
+    func date(ofDay day: Int) -> Date {
+        let calendar = Calendar.current
+        let start = calendar.dateInterval(of: .year, for: now)?.start ?? now
+        let d = calendar.date(byAdding: .day, value: day - 1, to: start) ?? now
+        return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: d) ?? d
     }
 
     /// The sun macOS is assumed to compute (PLAN §13 R6), at the resolved location.
@@ -522,6 +554,14 @@ final class AppModel {
     }
 
     // MARK: - Images (PLAN §6.4, §6.5, §12)
+
+    /// Selects the image `offset` rows further down in the list, if there is one.
+    func selectNeighborImage(_ offset: Int) {
+        guard let entries = selectedProjectID.flatMap(project)?.sortedEntries,
+              let i = entries.firstIndex(where: { $0.id == selectedImageID }),
+              entries.indices.contains(i + offset) else { return }
+        selectedImageID = entries[i + offset].id
+    }
 
     func addImagesWithPanel(to id: UUID) {
         let panel = NSOpenPanel()

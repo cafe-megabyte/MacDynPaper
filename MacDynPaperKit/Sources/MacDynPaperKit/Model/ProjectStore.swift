@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// File-system storage for projects, settings and output files (PLAN §6).
@@ -428,6 +429,13 @@ public struct ProjectStore: Sendable {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
         return url
+    }
+
+    /// A large version for the preview (PLAN §12), not cached. Sharp on a 4K screen; larger
+    /// originals are scaled down to save memory.
+    public func previewImage(for entry: ImageEntry, in projectID: UUID) -> CGImage? {
+        let (source, index) = sourceURL(of: entry, in: projectID)
+        return (try? HEICReader(url: source))?.image(at: index, maxPixelSize: 3_840)
     }
 
     // MARK: - Coding

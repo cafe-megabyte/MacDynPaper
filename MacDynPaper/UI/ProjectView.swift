@@ -5,8 +5,12 @@ import UniformTypeIdentifiers
 struct ProjectView: View {
     @Environment(AppModel.self) private var model
     let projectID: UUID
-    /// Day of the year shown in the list; `nil` follows today (PLAN §12, year preview).
-    @State private var previewDay: Int?
+    @FocusState private var isListFocused: Bool
+
+    private var previewDay: Int? {
+        get { model.previewDay }
+        nonmutating set { model.previewDay = newValue }
+    }
 
     var body: some View {
         if let project = model.project(projectID) {
@@ -47,19 +51,37 @@ struct ProjectView: View {
             } else {
                 // Re-evaluated every 30 s so the "now" marker follows the sun.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    let day = model.solarDay(containing: previewDay == nil ? context.date : date(ofDay: previewDay!))
+                    let day = model.solarDay(containing: previewDay.map(model.date(ofDay:)) ?? context.date)
                     let projection = day.flatMap { Projector.project(project, on: $0, model: model.macOSSunModel ?? .timeZoneMeridian) }
                     let showsOriginal = project.entries.contains { $0.original != nil }
                     let originals = showsOriginal ? projection.map { OriginalTiming.moments(for: project.entries, on: $0.day, model: model.macOSSunModel ?? .timeZoneMeridian) } ?? [:] : [:]
                     let currentID = previewDay == nil ? projection?.currentEntryID(at: context.date) : nil
                     let isActive = project.id == model.settings.activeProjectID
-                    List {
+                    @Bindable var model = model
+                    List(selection: $model.selectedImageID) {
                         ForEach(project.sortedEntries) { entry in
                             ImageRow(project: project, entry: entry, item: projection?.item(for: entry.id),
                                      day: projection?.day, isToday: previewDay == nil, showsOriginal: showsOriginal,
                                      originalMoment: originals[entry.id],
-                                     now: currentID == entry.id ? (isActive ? .shown : .wouldBeShown) : nil)
+                                     now: currentID == entry.id ? (isActive ? .shown : .wouldBeShown) : nil) {
+                                model.selectedImageID = entry.id
+                                model.isPreviewOpen = true
+                                // So that the arrow keys move through the images.
+                                isListFocused = true
+                            }
                         }
+                    }
+                    .focused($isListFocused)
+                    // Like Quick Look in the Finder.
+                    .onKeyPress(.space) {
+                        guard !model.isEditingTime, model.isPreviewOpen || model.selectedImageID != nil else { return .ignored }
+                        model.isPreviewOpen.toggle()
+                        return .handled
+                    }
+                    .onKeyPress(.escape) {
+                        guard !model.isEditingTime, model.isPreviewOpen else { return .ignored }
+                        model.isPreviewOpen = false
+                        return .handled
                     }
                     // Tinted while previewing another day: the list no longer shows the desktop.
                     .scrollContentBackground(previewDay == nil ? .automatic : .hidden)
@@ -73,10 +95,6 @@ struct ProjectView: View {
 
     private var calendar: Calendar { .current }
 
-    private var startOfYear: Date {
-        calendar.dateInterval(of: .year, for: model.now)?.start ?? model.now
-    }
-
     private var daysInYear: Int {
         calendar.range(of: .day, in: .year, for: model.now)?.count ?? 365
     }
@@ -85,14 +103,8 @@ struct ProjectView: View {
         calendar.ordinality(of: .day, in: .year, for: model.now) ?? 1
     }
 
-    /// Local noon of the given day of the current year.
-    private func date(ofDay day: Int) -> Date {
-        let d = calendar.date(byAdding: .day, value: day - 1, to: startOfYear) ?? model.now
-        return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: d) ?? d
-    }
-
     private func dayText(_ day: Int) -> String {
-        date(ofDay: day).formatted(.dateTime.day().month(.abbreviated))
+        model.date(ofDay: day).formatted(.dateTime.day().month(.abbreviated))
     }
 
     private func yearBar(showsOriginal: Bool) -> some View {

@@ -80,14 +80,20 @@ public struct HEICReader {
         xmpPacket().flatMap(DesktopMetadata.parse(xmp:))
     }
 
-    /// A small JPEG thumbnail.
-    public func thumbnailJPEG(at index: Int, maxPixelSize: Int = 320) -> Data? {
+    /// A decoded image of at most `maxPixelSize` on its longer side, upright.
+    public func image(at index: Int, maxPixelSize: Int) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            kCGImageSourceShouldCacheImmediately: true,
         ]
-        guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary)
+    }
+
+    /// A small JPEG thumbnail.
+    public func thumbnailJPEG(at index: Int, maxPixelSize: Int = 320) -> Data? {
+        guard let thumb = image(at: index, maxPixelSize: maxPixelSize) else { return nil }
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(dest, thumb, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)

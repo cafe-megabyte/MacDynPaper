@@ -531,6 +531,16 @@ title follows the selection ("General" or the project name) via scene bridging.
     says "would be shown now". Hidden while the year preview shows another day;
   - context menu: Replace Image…, Use for Light Mode, Use for Dark Mode, Reset to Default
     (§6.6), Delete.
+- **Floating preview:** one panel (`PreviewPanelController`) with the large view of the
+  selected image. Switching images keeps its place and size, so they can be compared.
+  - Opens with a click on a thumbnail (a magnifying glass appears on hover) or with Space;
+    Space, Esc or its close button close it. ↑/↓ and clicks on rows switch the image.
+  - Floats above the main window without taking the keyboard, so times can be set while it is
+    open. While the time popover is open, the list ignores Space and Esc.
+  - Shows the image cropped to the wallpaper's format, with its time on the day shown in the
+    list and its phase. Decoded at up to 3840 px; the last 6 images stay in memory while open.
+  - Position and size are remembered; the first time it opens beside the main window.
+  - Not `QLPreviewPanel`: that shows files, but imported images share one file.
 - Add images via `+` button, file importer or drag & drop (any image type ImageIO reads).
   Placement per §6.5.
 
@@ -615,13 +625,14 @@ Config/                     Signing.xcconfig, Signing.local.xcconfig.example (§
 MacDynPaper.xcodeproj
 MacDynPaper/                app target
     App/                    main.swift, AppDelegate, MainMenu, MainWindowController,
-                            LoginItem, LaunchDetector
+                            PreviewPanelController, LoginItem, LaunchDetector
     Model/                  AppModel (observable UI state), ErrorText
     Scheduling/             UpdateScheduler
     Appearance/             SystemAppearance (reads and sets light/dark mode, §15)
     Location/               LocationProvider, PlaceSearch
     UI/                     MainView, SidebarView, GeneralView, LocationView, ProjectView,
-                            ImageRow, SunGlyph, FileDrop (drop target modifier)
+                            ImageRow, PreviewView (floating preview), SunGlyph,
+                            SolarPhase+Text, FileDrop (drop target modifier)
     Resources/              Assets.xcassets, AppIcon.icon, Localizable.xcstrings,
                             InfoPlist.xcstrings
 Support/                    MacDynPaper-Info.plist (preprocessed, build number),
