@@ -69,6 +69,8 @@ final class AppModel {
     @ObservationIgnored private var updatePending = false
     @ObservationIgnored private var forcePending = false
     @ObservationIgnored private var rebuildTasks: [UUID: Task<Void, Never>] = [:]
+    /// Read once per project; the imported files never change.
+    @ObservationIgnored private var importStandards: [UUID: ImportStandard] = [:]
 
     init() {
         settings = store.loadSettings()
@@ -670,6 +672,51 @@ final class AppModel {
             }
         } catch {
             showAlert(String(localized: "Time Not Available"), ErrorText.describe(error))
+        }
+    }
+
+    // MARK: - Reset to default (PLAN §6.6)
+
+    private func importStandard(of project: WallpaperProject) -> ImportStandard? {
+        if let known = importStandards[project.id] { return known }
+        let standard = try? store.importStandard(of: project)
+        importStandards[project.id] = standard
+        return standard
+    }
+
+    /// Whether the wallpaper has changes that can be taken back.
+    func canReset(_ project: WallpaperProject) -> Bool {
+        importStandard(of: project).map { $0.reset(project) != project } ?? false
+    }
+
+    /// Whether the image came with the import and has been changed since.
+    func canReset(_ entryID: UUID, in project: WallpaperProject) -> Bool {
+        importStandard(of: project).map { $0.reset(entryID, in: project) != project } ?? false
+    }
+
+    func askToReset(_ project: WallpaperProject) {
+        let id = project.id
+        confirmation = ConfirmationInfo(
+            title: String(localized: "Reset “\(project.name)” to its default?"),
+            message: project.importedFrom == nil
+                ? String(localized: "The images for light and dark mode are chosen automatically again. The images and their times stay as they are.")
+                : String(localized: "Times, replaced images and the choice for light and dark mode go back to the imported file. Deleted images do not come back; images you added stay as they are."),
+            confirmTitle: String(localized: "Reset"),
+            action: { [weak self] in self?.reset(nil, in: id) })
+    }
+
+    /// Takes back the changes to one image, or to the whole wallpaper if `entryID` is `nil`.
+    func reset(_ entryID: UUID?, in id: UUID) {
+        Task {
+            // A running build saves the project when it ends and would undo the reset.
+            while buildProgress[id] != nil { try? await Task.sleep(for: .milliseconds(200)) }
+            do {
+                let project = try store.resetToStandard(entryID, in: id, day: today)
+                // Usually nothing needs to be built, so the change shows at once.
+                if project.masterIsCurrent { didChangeMetadata(of: id) } else { didChangeImages(of: id) }
+            } catch {
+                showAlert(String(localized: "Cannot Reset"), ErrorText.describe(error))
+            }
         }
     }
 

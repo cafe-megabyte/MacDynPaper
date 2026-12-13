@@ -222,6 +222,116 @@ let mojavePoints: [SolarPoint] = [
     }
 }
 
+@Suite struct ResetTests {
+    let dir: URL
+    let store: ProjectStore
+    let day = SolarDay.containing(utc(2026, 12, 4, 12), at: munich)
+
+    init() throws {
+        dir = try tempDirectory()
+        store = ProjectStore(root: dir)
+    }
+
+    func png(_ name: String) throws -> URL {
+        let url = dir.appendingPathComponent(name)
+        let dest = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, HEIFPatcherTests.solidImage(width: 160, height: 90, gray: 0.5), nil)
+        #expect(CGImageDestinationFinalize(dest))
+        return url
+    }
+
+    /// The same apart from the revision, which every change increments.
+    func expectSame(_ a: WallpaperProject, _ b: WallpaperProject) {
+        var a = a
+        a.revision = b.revision
+        #expect(a == b)
+    }
+
+    @Test func wholeWallpaper() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (created, _) = try store.importWallpaper(from: fixture, name: "Mojave")
+        let imported = try store.load(created.id)
+        #expect(try store.importStandard(of: imported).reset(imported) == imported)
+        #expect(try store.resetToStandard(in: imported.id, day: day).revision == imported.revision)
+
+        let (a, b) = (imported.entries[3], imported.entries[5])
+        _ = try store.update(imported.id) {
+            $0.entries[3].phase = SolarPhase(half: .setting, level: 12)
+            $0.lightEntryID = b.id
+            $0.darkEntryID = nil
+        }
+        _ = try store.replaceImage(of: b.id, with: png("new.png"), in: imported.id)
+        // Twice: the first replacement's file is gone, the imported image is still known.
+        _ = try store.replaceImage(of: b.id, with: png("newer.png"), in: imported.id)
+        let built = try store.rebuildMaster(imported.id)
+        #expect(built.entry(a.id)?.phase != a.phase && built.entry(b.id)?.source != b.source)
+
+        let reset = try store.resetToStandard(in: imported.id, day: day)
+        expectSame(reset, imported)
+        expectSame(try store.load(imported.id), imported)
+        #expect(FileManager.default.contentsEqual(atPath: fixture.path, andPath: store.masterURL(for: imported.id).path))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: store.imagesDirectory(for: imported.id).path).isEmpty)
+    }
+
+    @Test func deletedAndAddedImagesStay() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (imported, _) = try store.importWallpaper(from: fixture, name: "Mojave")
+        let light = try #require(imported.lightEntryID)
+        _ = try store.removeEntry(light, from: imported.id)
+        let added = try #require(try store.addImages([png("added.png")], to: imported.id, day: day).entries.last)
+        let moved = imported.entries[4]
+        let before = try store.update(imported.id) {
+            let i = $0.entries.firstIndex { $0.id == moved.id }!
+            $0.entries[i].phase = SolarPhase(half: .setting, level: 12)
+        }
+        #expect(try store.importStandard(of: before).reset(added.id, in: before) == before)
+
+        let reset = try store.resetToStandard(in: imported.id, day: day)
+        #expect(reset.entry(light) == nil && reset.lightEntryID == nil)
+        #expect(reset.entry(added.id) == added)
+        #expect(reset.entry(moved.id) == moved)
+        #expect(!reset.masterIsCurrent)
+    }
+
+    @Test func singleImage() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (imported, _) = try store.importWallpaper(from: fixture, name: "Mojave")
+        let (a, b) = (imported.entries[3], imported.entries[5])
+        let other = SolarPhase(half: .setting, level: 12)
+        _ = try store.update(imported.id) {
+            $0.entries[3].phase = other
+            $0.entries[5].phase = a.phase
+            $0.lightEntryID = b.id
+        }
+        // b now sits at a's default time.
+        #expect(throws: PhaseRules.EditError.tooClose(to: b.id)) {
+            try store.resetToStandard(a.id, in: imported.id, day: day)
+        }
+        // Resetting b leaves a alone and gives light mode back to its default image.
+        let first = try store.resetToStandard(b.id, in: imported.id, day: day)
+        #expect(first.entry(b.id) == b && first.entry(a.id)?.phase == other)
+        #expect(first.lightEntryID == imported.lightEntryID)
+        expectSame(try store.resetToStandard(a.id, in: imported.id, day: day), imported)
+    }
+
+    /// `apr` images carry no original timing, so only `importedIndex` identifies a replaced one.
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: "/System/Library/Desktop Pictures/Sonoma.heic")))
+    func replacedAppearanceImage() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (imported, _) = try store.importWallpaper(from: URL(fileURLWithPath: "/System/Library/Desktop Pictures/Sonoma.heic"), name: "Sonoma")
+        _ = try store.replaceImage(of: imported.entries[1].id, with: png("new.png"), in: imported.id)
+        expectSame(try store.resetToStandard(imported.entries[1].id, in: imported.id, day: day), imported)
+    }
+
+    @Test func ownWallpaperOnlyResetsLightAndDark() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let empty = try store.createEmpty(name: "Mine")
+        let own = try store.addImages([png("1.png"), png("2.png")], to: empty.id, day: day)
+        _ = try store.update(own.id) { $0.lightEntryID = own.entries[1].id }
+        expectSame(try store.resetToStandard(in: own.id, day: day), own)
+    }
+}
+
 @Suite struct DropTests {
     @Test func scanSortsDynamicAndSingleImagesRecursively() throws {
         let dir = try tempDirectory()

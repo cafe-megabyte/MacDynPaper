@@ -217,6 +217,7 @@ public struct ProjectStore: Sendable {
         let old = project.entries[i]
         let name = try copyIntoImages(url, project: id)
         removeFileIfUnused(old, in: project, id: id)
+        if case .imported(let index) = old.source { project.entries[i].importedIndex = index }
         project.entries[i].source = .file(name: name)
         project.entries[i].masterIndex = nil
         try? FileManager.default.removeItem(at: thumbnailURL(for: entryID, in: id))
@@ -246,6 +247,64 @@ public struct ProjectStore: Sendable {
         project.revision += 1
         try save(project)
         return project
+    }
+
+    /// The state `project` had right after its import (PLAN §6.6).
+    public func importStandard(of project: WallpaperProject) throws -> ImportStandard {
+        guard project.importedFrom != nil else { return .notImported }
+        let reader = try HEICReader(url: importedSourceURL(for: project.id))
+        guard let metadata = reader.desktopMetadata() else { throw Importer.ImportError.noDynamicMetadata }
+        let result = try Importer.phases(for: metadata, imageCount: reader.imageCount)
+        return ImportStandard(items: result.items, appearance: result.appearance)
+    }
+
+    /// Takes back the changes to one image, or to the whole wallpaper if `entryID` is `nil`
+    /// (PLAN §6.6). A single image is refused if its default time is within
+    /// ``PhaseRules/minimumSpacing`` of an image that was moved or added; images still at
+    /// their own default may be that close, as in the imported file.
+    public func resetToStandard(_ entryID: UUID? = nil, in id: UUID, day: SolarDay?) throws -> WallpaperProject {
+        let old = try load(id)
+        let standard = try importStandard(of: old)
+        var project = entryID.map { standard.reset($0, in: old) } ?? standard.reset(old)
+        guard project != old else { return old }
+
+        if let entryID, let day, let entry = project.entry(entryID), entry.phase != old.entry(entryID)?.phase,
+           let time = day.time(for: entry.phase) {
+            for other in project.entries where other.id != entryID && other.phase != standard.item(for: other)?.phase {
+                guard let t = day.time(for: other.phase) else { continue }
+                if abs(t.timeIntervalSince(time)) < PhaseRules.minimumSpacing { throw PhaseRules.EditError.tooClose(to: other.id) }
+            }
+        }
+
+        let replaced = old.entries.filter { $0.source != project.entry($0.id)?.source }
+        if !replaced.isEmpty { project.masterIsCurrent = false }
+        if !project.masterIsCurrent { try useImportedFileAsMaster(&project) }
+        project.revision += 1
+        try save(project)
+        for entry in replaced {
+            removeFileIfUnused(entry, in: project, id: id)
+            try? FileManager.default.removeItem(at: thumbnailURL(for: entry.id, in: id))
+        }
+        return project
+    }
+
+    /// If only imported images are left, the imported file itself is the master, as right after
+    /// the import, and nothing needs to be re-encoded.
+    private func useImportedFileAsMaster(_ project: inout WallpaperProject) throws {
+        let indices = project.entries.compactMap { entry -> Int? in
+            if case .imported(let index) = entry.source { index } else { nil }
+        }
+        guard !indices.isEmpty, indices.count == project.entries.count else { return }
+        let temp = folder(for: project.id).appendingPathComponent("Build/master-\(UUID().uuidString).heic")
+        do {
+            try Self.cloneWritable(importedSourceURL(for: project.id), to: temp)
+            _ = try FileManager.default.replaceItemAt(masterURL(for: project.id), withItemAt: temp)
+        } catch {
+            try? FileManager.default.removeItem(at: temp)
+            throw error
+        }
+        for (i, index) in indices.enumerated() { project.entries[i].masterIndex = index }
+        project.masterIsCurrent = true
     }
 
     private func copyIntoImages(_ url: URL, project id: UUID) throws -> String {

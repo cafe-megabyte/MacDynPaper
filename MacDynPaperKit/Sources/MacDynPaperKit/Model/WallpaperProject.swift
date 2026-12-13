@@ -30,6 +30,9 @@ public struct ImageEntry: Codable, Identifiable, Hashable, Sendable {
     public var phase: SolarPhase
     /// How the imported file itself timed this image; `nil` for images added later.
     public var original: OriginalTiming?
+    /// Set when an imported image is replaced: its index in `Source/imported.heic`, so that the
+    /// replacement can be undone (``ImportStandard``).
+    public var importedIndex: Int?
 
     public init(id: UUID = UUID(), source: Source, masterIndex: Int? = nil, phase: SolarPhase,
                 original: OriginalTiming? = nil) {

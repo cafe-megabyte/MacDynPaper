@@ -167,6 +167,7 @@ struct ImageEntry: Codable, Identifiable {
     var masterIndex: Int?              // image index in Build/master.heic; nil until built
     var phase: SolarPhase
     var original: OriginalTiming?      // how the imported file timed it; nil for added images
+    var importedIndex: Int?            // set when an imported image is replaced (§6.6)
 }
 
 enum OriginalTiming: Codable {         // for the year preview (§12)
@@ -326,6 +327,23 @@ mapping, and stores them.
   over the solar day). When several images are added at once, they are placed one after
   another in file-name order.
 
+### 6.6 Reset to default
+
+Takes back changes to one image (image context menu) or to the whole wallpaper (sidebar context
+menu, asks first). The default is the state right after the import, derived from
+`Source/imported.heic` (`ImportStandard`), so it needs no stored copy and works for projects
+imported earlier.
+
+- Reset are: the phase, a replaced image, and the choice for light and dark mode. The name stays.
+- Deleted images do not come back. Images added later have no default: their menu item is
+  disabled, and resetting the wallpaper leaves them as they are.
+- Wallpapers made from scratch only have the light and dark choice to reset (→ automatic).
+- The menu items are disabled when nothing differs from the default.
+- A single image is refused if its default time is within 5 minutes of an image that was moved
+  or added (§6.4).
+- If only imported images remain, the master becomes a clone of the imported file again (§8.3)
+  instead of being re-encoded.
+
 ## 7. Solar engine
 
 - `SolarCalculator`: NOAA algorithm (declination, equation of time, hour angle,
@@ -478,7 +496,7 @@ title follows the selection ("General" or the project name) via scene bridging.
 - A fixed **General** item at the top.
 - Section **Wallpapers**: the projects, the active one marked. Actions in the context menu,
   the toolbar and the File menu: New Empty Wallpaper, Import Dynamic Wallpaper…, Duplicate,
-  Rename, Delete, Set Active.
+  Rename, Reset to Default… (§6.6, asks first), Delete, Set Active.
 
 **Detail – General:**
 
@@ -504,7 +522,8 @@ title follows the selection ("General" or the project name) via scene bridging.
     image whose time is nearest to now (counted around the clock), i.e. the image macOS
     shows right now (§6.3). Rechecked every 30 s. In a project that is not active the help text
     says "would be shown now". Hidden while the year preview shows another day;
-  - context menu: Replace Image…, Delete, Use for Light Mode, Use for Dark Mode.
+  - context menu: Replace Image…, Use for Light Mode, Use for Dark Mode, Reset to Default
+    (§6.6), Delete.
 - Add images via `+` button, file importer or drag & drop (any image type ImageIO reads).
   Placement per §6.5.
 

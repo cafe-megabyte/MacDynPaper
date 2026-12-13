@@ -35,6 +35,8 @@ in Madrid in June.
 - **See and set the time of every picture.** Each picture shows when it appears today. Want
   the sunrise photo at exactly 7:30? Type it in. From then on it follows the seasons
   naturally.
+- **Go back any time.** Right-click a picture or a whole imported wallpaper and choose
+  *Reset to Default* to take back your changes.
 - **Look ahead.** A preview slider shows the times on any day of the year, next to the times
   of the original file, so you can see what the app changes.
 - **Light and dark mode.** Choose which picture to show when you set a static appearance.

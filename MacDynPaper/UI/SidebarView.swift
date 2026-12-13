@@ -114,6 +114,9 @@ struct SidebarView: View {
             }
             Button("Duplicate") { model.duplicate(project.id) }
             Divider()
+            Button("Reset to Default…") { model.askToReset(project) }
+                .disabled(!model.canReset(project))
+            Divider()
             Button("Delete…", role: .destructive) { deleting = selected }
         } else if selected.count > 1 {
             Button("Delete \(selected.count) Wallpapers…", role: .destructive) { deleting = selected }

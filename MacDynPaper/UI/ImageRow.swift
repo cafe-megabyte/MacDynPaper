@@ -59,6 +59,9 @@ struct ImageRow: View {
             Button("Use for Light Mode") { model.setLight(entry.id, in: project.id) }
             Button("Use for Dark Mode") { model.setDark(entry.id, in: project.id) }
             Divider()
+            Button("Reset to Default") { model.reset(entry.id, in: project.id) }
+                .disabled(!model.canReset(entry.id, in: project))
+            Divider()
             Button("Delete", role: .destructive) { model.removeEntry(entry.id, from: project.id) }
         }
         .task(id: entry.id.uuidString + "\(entry.source)") {
