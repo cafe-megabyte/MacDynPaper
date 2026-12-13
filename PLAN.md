@@ -374,6 +374,10 @@ imported earlier.
   image) and stays fixed after that.
 - Runs as a background task with progress in the UI. The current wallpaper stays active
   until the build finishes.
+- The project can be edited during a build. Only the encoding runs in the background; it
+  never writes `project.json`. At the end the current project is loaded again and only gets
+  the new `masterIndex` values, so edits are kept. If images were added or replaced meanwhile,
+  the result is discarded and the build starts over.
 
 ### 8.2 Daily update (`HEIFPatcher`, no re-encoding)
 

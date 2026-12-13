@@ -707,16 +707,12 @@ final class AppModel {
 
     /// Takes back the changes to one image, or to the whole wallpaper if `entryID` is `nil`.
     func reset(_ entryID: UUID?, in id: UUID) {
-        Task {
-            // A running build saves the project when it ends and would undo the reset.
-            while buildProgress[id] != nil { try? await Task.sleep(for: .milliseconds(200)) }
-            do {
-                let project = try store.resetToStandard(entryID, in: id, day: today)
-                // Usually nothing needs to be built, so the change shows at once.
-                if project.masterIsCurrent { didChangeMetadata(of: id) } else { didChangeImages(of: id) }
-            } catch {
-                showAlert(String(localized: "Cannot Reset"), ErrorText.describe(error))
-            }
+        do {
+            let project = try store.resetToStandard(entryID, in: id, day: today)
+            // Usually nothing needs to be built, so the change shows at once.
+            if project.masterIsCurrent { didChangeMetadata(of: id) } else { didChangeImages(of: id) }
+        } catch {
+            showAlert(String(localized: "Cannot Reset"), ErrorText.describe(error))
         }
     }
 
@@ -739,23 +735,35 @@ final class AppModel {
         }
     }
 
-    /// Re-encodes the master in the background with progress (PLAN §8.1).
+    /// Re-encodes the master in the background with progress (PLAN §8.1). Only the encoding runs
+    /// in the background; the project is read and saved here, like every edit, so edits made
+    /// meanwhile are kept. If they changed the images, the build starts over.
     private func rebuild(_ id: UUID) async -> WallpaperProject? {
         guard buildProgress[id] == nil else { return nil }
-        buildProgress[id] = 0
         defer { buildProgress[id] = nil }
         let store = self.store
-        let result = await Task.detached(priority: .userInitiated) { [weak self] in
-            try store.rebuildMaster(id) { done, total in
-                let fraction = Double(done) / Double(max(total, 1))
-                Task { @MainActor in self?.buildProgress[id] = fraction }
+        do {
+            while true {
+                let project = try store.load(id)
+                if project.masterIsCurrent { return project }
+                // All images deleted meanwhile: nothing left to build.
+                if project.entries.isEmpty { return nil }
+                buildProgress[id] = 0
+                let result = await Task.detached(priority: .userInitiated) { [weak self] in
+                    try store.encodeMaster(for: project) { done, total in
+                        let fraction = Double(done) / Double(max(total, 1))
+                        Task { @MainActor in
+                            // Not after the end: the build would seem to run forever.
+                            if self?.buildProgress[id] != nil { self?.buildProgress[id] = fraction }
+                        }
+                    }
+                }.result
+                // Deleted meanwhile.
+                guard self.project(id) != nil else { return nil }
+                _ = try store.finishBuild(of: project, result)
+                reloadProjects()
             }
-        }.result
-        reloadProjects()
-        switch result {
-        case .success(let project):
-            return project
-        case .failure(let error):
+        } catch {
             lastError = ErrorText.describe(error)
             return nil
         }

@@ -339,9 +339,19 @@ public struct ProjectStore: Sendable {
 
     // MARK: - Build
 
-    /// Re-encodes the master from all entries (PLAN §8.1). Every entry gets a new `masterIndex`.
-    public func rebuildMaster(_ id: UUID, progress: (Int, Int) -> Void = { _, _ in }) throws -> WallpaperProject {
-        var project = try load(id)
+    /// A master encoded by ``encodeMaster(for:progress:)`` that is not in use yet.
+    public struct EncodedMaster: Sendable {
+        /// A folder of its own: ImageIO leaves a hidden file behind when encoding is aborted.
+        var folder: URL
+        var url: URL { folder.appendingPathComponent("master.heic") }
+        /// The entries in the order of their images in the file.
+        var entries: [ImageEntry]
+    }
+
+    /// Encodes a new master from all entries of `project` (PLAN §8.1). Takes long, so it runs in
+    /// the background while the project may be edited; it changes nothing in the project.
+    /// Pass the result to ``finishBuild(of:_:)`` where the project is edited.
+    public func encodeMaster(for project: WallpaperProject, progress: (Int, Int) -> Void = { _, _ in }) throws -> EncodedMaster {
         guard let pixelSize = project.pixelSize, !project.entries.isEmpty else { throw StoreError.noImages }
         let entries = project.sortedEntries
         // Placeholder metadata; the daily update writes the real values.
@@ -349,29 +359,61 @@ public struct ProjectStore: Sendable {
             appearance: Appearance(light: 0, dark: 0),
             points: entries.indices.map { SolarPoint(altitude: 0, azimuth: 0, index: $0) })
 
-        let temp = folder(for: id).appendingPathComponent("Build/master-\(UUID().uuidString).heic")
+        let encoded = EncodedMaster(folder: folder(for: project.id).appendingPathComponent("Build/\(UUID().uuidString)", isDirectory: true),
+                                    entries: entries)
         var readers: [URL: HEICReader] = [:]
         do {
-            try HEICBuilder.build(to: temp, count: entries.count, pixelSize: pixelSize, solarBase64: placeholder, image: { i in
-                let (url, index) = sourceURL(of: entries[i], in: id)
+            try FileManager.default.createDirectory(at: encoded.folder, withIntermediateDirectories: true)
+            try HEICBuilder.build(to: encoded.url, count: entries.count, pixelSize: pixelSize, solarBase64: placeholder, image: { i in
+                let (url, index) = sourceURL(of: entries[i], in: project.id)
                 if readers[url] == nil { readers[url] = try HEICReader(url: url) }
                 return try readers[url]!.image(at: index)
             }, progress: { progress($0, entries.count) })
-            _ = try FileManager.default.replaceItemAt(masterURL(for: id), withItemAt: temp)
         } catch {
-            try? FileManager.default.removeItem(at: temp)
+            try? FileManager.default.removeItem(at: encoded.folder)
+            throw error
+        }
+        return encoded
+    }
+
+    /// Ends a build that started from `started`: puts the new master in use and gives every entry
+    /// its new `masterIndex`. All edits made since then are kept. If images were added or replaced
+    /// meanwhile, the result is discarded and the returned project still has
+    /// `masterIsCurrent == false`: build again.
+    public func finishBuild(of started: WallpaperProject, _ result: Result<EncodedMaster, Error>) throws -> WallpaperProject {
+        defer { if case .success(let master) = result { try? FileManager.default.removeItem(at: master.folder) } }
+        var project = try load(started.id)
+        // Reset to the imported file meanwhile: that master is the right one.
+        if project.masterIsCurrent, !started.masterIsCurrent { return project }
+
+        let encoded: EncodedMaster
+        switch result {
+        case .success(let master):
+            encoded = master
+        case .failure(let error):
+            // Expected if an image was replaced or deleted before its turn: its file is gone.
+            let before = Dictionary(uniqueKeysWithValues: started.entries.map { ($0.id, $0.source) })
+            let now = Dictionary(uniqueKeysWithValues: project.entries.map { ($0.id, $0.source) })
+            guard before == now else { return project }
             throw error
         }
 
-        for (newIndex, entry) in entries.enumerated() {
-            if let i = project.entries.firstIndex(where: { $0.id == entry.id }) {
-                project.entries[i].masterIndex = newIndex
-            }
+        let indices = project.entries.compactMap { entry in
+            encoded.entries.firstIndex { $0.id == entry.id && $0.source == entry.source }
         }
+        guard indices.count == project.entries.count else { return project }
+        for (i, index) in indices.enumerated() { project.entries[i].masterIndex = index }
+        _ = try FileManager.default.replaceItemAt(masterURL(for: project.id), withItemAt: encoded.url)
         project.masterIsCurrent = true
         project.revision += 1
         try save(project)
         return project
+    }
+
+    /// ``encodeMaster(for:progress:)`` and ``finishBuild(of:_:)`` in one step.
+    public func rebuildMaster(_ id: UUID, progress: (Int, Int) -> Void = { _, _ in }) throws -> WallpaperProject {
+        let project = try load(id)
+        return try finishBuild(of: project, Result { try encodeMaster(for: project, progress: progress) })
     }
 
     // MARK: - Thumbnails

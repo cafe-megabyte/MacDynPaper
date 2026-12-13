@@ -332,6 +332,110 @@ let mojavePoints: [SolarPoint] = [
     }
 }
 
+/// The project can be edited while its master is being encoded (PLAN §8.1).
+@Suite struct RebuildTests {
+    let dir: URL
+    let store: ProjectStore
+    let project: WallpaperProject
+
+    /// An imported wallpaper with one replaced image, so the master needs a rebuild.
+    init() throws {
+        dir = try tempDirectory()
+        store = ProjectStore(root: dir)
+        let (imported, _) = try store.importWallpaper(from: fixture, name: "Mojave")
+        project = try store.replaceImage(of: imported.entries[0].id, with: Self.png(in: dir), in: imported.id)
+    }
+
+    static func png(in dir: URL) throws -> URL {
+        let url = dir.appendingPathComponent("\(UUID().uuidString).png")
+        let dest = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, HEIFPatcherTests.solidImage(width: 160, height: 90, gray: 0.5), nil)
+        #expect(CGImageDestinationFinalize(dest))
+        return url
+    }
+
+    /// Rebuilds and runs `edit` after the first image was encoded.
+    func rebuild(during edit: () throws -> Void) throws -> WallpaperProject {
+        var pending = true
+        var failure: Error?
+        let result = try store.rebuildMaster(project.id) { _, _ in
+            guard pending else { return }
+            pending = false
+            do { try edit() } catch { failure = error }
+        }
+        if let failure { throw failure }
+        #expect(!pending)
+        #expect(try store.load(project.id) == result)
+        let files = try FileManager.default.contentsOfDirectory(atPath: store.masterURL(for: project.id).deletingLastPathComponent().path)
+        #expect(files == ["master.heic"])
+        return result
+    }
+
+    @Test func editsDuringTheBuildSurvive() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (moved, light, deleted) = (project.entries[3].id, project.entries[5].id, project.entries[7].id)
+        let phase = SolarPhase(half: .setting, level: 12)
+        let result = try rebuild {
+            _ = try store.update(project.id) {
+                $0.name = "Renamed"
+                $0.entries[3].phase = phase
+                $0.lightEntryID = light
+            }
+            _ = try store.removeEntry(deleted, from: project.id)
+        }
+        #expect(result.name == "Renamed" && result.lightEntryID == light)
+        #expect(result.entry(moved)?.phase == phase)
+        #expect(result.entry(deleted) == nil && result.entries.count == 15)
+        // The new master still fits: it only has one image too many.
+        #expect(result.masterIsCurrent)
+        #expect(Set(result.entries.compactMap(\.masterIndex)).count == 15)
+        #expect(result.revision > project.revision + 2)
+    }
+
+    @Test func imagesChangedDuringTheBuildNeedAnother() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let day = SolarDay.containing(utc(2026, 12, 4, 12), at: munich)
+        let replaced = project.entries[4]
+        let result = try rebuild {
+            _ = try store.addImages([Self.png(in: dir)], to: project.id, day: day)
+            _ = try store.replaceImage(of: replaced.id, with: Self.png(in: dir), in: project.id)
+        }
+        #expect(result.entries.count == 17)
+        #expect(result.entry(replaced.id)?.source != replaced.source)
+        #expect(!result.masterIsCurrent)
+
+        let again = try store.rebuildMaster(project.id)
+        #expect(again.masterIsCurrent)
+        #expect(try HEICReader(url: store.masterURL(for: project.id)).imageCount == 17)
+    }
+
+    /// The replaced image comes after the first one, so its file is gone when it is its turn.
+    @Test func deletedFileDuringTheBuildNeedsAnother() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let replaced = project.entries[0].id
+        #expect(project.sortedEntries.first?.id != replaced)
+        let result = try rebuild { _ = try store.removeEntry(replaced, from: project.id) }
+        #expect(result.entry(replaced) == nil && !result.masterIsCurrent)
+        #expect(try store.rebuildMaster(project.id).masterIsCurrent)
+    }
+
+    /// Without an edit to explain it, a failed build is an error.
+    @Test func unreadableImageFailsTheBuild() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.removeItem(at: store.sourceURL(of: project.entries[0], in: project.id).url)
+        #expect(throws: (any Error).self) { try store.rebuildMaster(project.id) }
+        #expect(try store.load(project.id) == project)
+    }
+
+    @Test func resetDuringTheBuildWins() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let result = try rebuild { _ = try store.resetToStandard(in: project.id, day: nil) }
+        #expect(result.masterIsCurrent)
+        #expect(result.entries.allSatisfy { $0.source == .imported(index: $0.masterIndex!) })
+        #expect(FileManager.default.contentsEqual(atPath: fixture.path, andPath: store.masterURL(for: project.id).path))
+    }
+}
+
 @Suite struct DropTests {
     @Test func scanSortsDynamicAndSingleImagesRecursively() throws {
         let dir = try tempDirectory()
