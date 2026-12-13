@@ -152,6 +152,7 @@ struct WallpaperProject: Codable {
     var lightEntryID: UUID?            // → ap.l; nil → entry closest to noon
     var darkEntryID: UUID?             // → ap.d; nil → entry closest to midnight
     var importedFrom: String?          // original file name, informational only
+    var favoriteStored: Bool?          // star in the sidebar; nil → no
     var masterIsCurrent: Bool          // false → Build/master.heic needs a rebuild
 }
 
@@ -500,7 +501,9 @@ title follows the selection ("General" or the project name) via scene bridging.
 - A fixed **General** item at the top.
 - Section **Wallpapers**: the projects, the active one marked. Actions in the context menu,
   the toolbar and the File menu: New Empty Wallpaper, Import Dynamic Wallpaper…, Duplicate,
-  Rename, Reset to Default… (§6.6, asks first), Delete, Set Active.
+  Rename, Reset to Default… (§6.6, asks first), Delete, Set Active, Mark as Favorite.
+  Favorites have an outlined star in front of the name; the order stays alphabetical, and a
+  duplicate does not inherit the mark.
 
 **Detail – General:**
 

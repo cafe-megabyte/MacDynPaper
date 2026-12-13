@@ -107,6 +107,7 @@ public struct ProjectStore: Sendable {
         let oldFolder = folder(for: id)
         project.id = UUID()
         project.name = name
+        project.isFavorite = false
         // `copyItem` clones on APFS, so this costs no space.
         try FileManager.default.copyItem(at: oldFolder, to: folder(for: project.id))
         try save(project)

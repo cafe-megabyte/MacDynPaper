@@ -581,6 +581,16 @@
         }
       }
     },
+    "Favorite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit"
+          }
+        }
+      }
+    },
     "File" : {
       "localizations" : {
         "de" : {
@@ -787,6 +797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manuell"
+          }
+        }
+      }
+    },
+    "Mark as Favorite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Favorit markieren"
           }
         }
       }
@@ -1817,6 +1837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unbekannt"
+          }
+        }
+      }
+    },
+    "Unmark as Favorite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit aufheben"
           }
         }
       }

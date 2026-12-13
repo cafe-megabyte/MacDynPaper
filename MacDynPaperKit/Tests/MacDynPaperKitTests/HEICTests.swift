@@ -436,6 +436,23 @@ let mojavePoints: [SolarPoint] = [
     }
 }
 
+@Suite struct FavoriteTests {
+    @Test func favoriteIsStoredAndNotDuplicated() throws {
+        let dir = try tempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = ProjectStore(root: dir)
+        var project = try store.createEmpty(name: "Mine")
+        // Not stored, so manifests written before favorites existed look the same and load.
+        #expect(try !String(contentsOf: store.manifestURL(for: project.id), encoding: .utf8).contains("favorite"))
+        #expect(try !store.load(project.id).isFavorite)
+
+        project.isFavorite = true
+        try store.save(project)
+        #expect(try store.load(project.id).isFavorite)
+        #expect(try !store.duplicate(project.id, name: "Copy").isFavorite)
+    }
+}
+
 @Suite struct DropTests {
     @Test func scanSortsDynamicAndSingleImagesRecursively() throws {
         let dir = try tempDirectory()

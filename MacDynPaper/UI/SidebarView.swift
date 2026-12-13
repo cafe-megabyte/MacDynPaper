@@ -81,6 +81,14 @@ struct SidebarView: View {
         let isActive = project.id == model.settings.activeProjectID
         return Label {
             HStack {
+                // Room for the star only once there is a favorite, and then in every row, so that
+                // the names line up.
+                if model.projects.contains(where: \.isFavorite) {
+                    Image(systemName: "star")
+                        .opacity(project.isFavorite ? 1 : 0)
+                        .accessibilityLabel(Text("Favorite"))
+                        .accessibilityHidden(!project.isFavorite)
+                }
                 Text(project.name)
                 Spacer()
                 if model.buildProgress[project.id] != nil {
@@ -107,6 +115,9 @@ struct SidebarView: View {
         if selected.count == 1, let project = selected.first {
             Button("Set Active") { model.setActive(project.id) }
                 .disabled(project.id == model.settings.activeProjectID || !project.isActivatable)
+            Button(project.isFavorite ? "Unmark as Favorite" : "Mark as Favorite") {
+                model.setFavorite(!project.isFavorite, for: project.id)
+            }
             Divider()
             Button("Rename…") {
                 newName = project.name

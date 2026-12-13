@@ -451,6 +451,16 @@ final class AppModel {
         }
     }
 
+    func setFavorite(_ favorite: Bool, for id: UUID) {
+        perform {
+            // Like a name change, this does not affect the wallpaper, so the revision stays.
+            var project = try store.load(id)
+            project.isFavorite = favorite
+            try store.save(project)
+            reloadProjects()
+        }
+    }
+
     func duplicate(_ id: UUID) {
         guard let original = project(id) else { return }
         perform {

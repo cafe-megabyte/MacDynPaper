@@ -54,6 +54,12 @@ public struct WallpaperProject: Codable, Identifiable, Hashable, Sendable {
     public var lightEntryID: UUID?
     public var darkEntryID: UUID?
     public var importedFrom: String?
+    /// Marked with a star in the sidebar; `nil` (not stored) means no.
+    public var favoriteStored: Bool?
+    public var isFavorite: Bool {
+        get { favoriteStored ?? false }
+        set { favoriteStored = newValue ? true : nil }
+    }
     /// `false` when `Build/master.heic` must be rebuilt before it can be used.
     public var masterIsCurrent: Bool
     /// Increments on every change that affects the generated wallpaper.
