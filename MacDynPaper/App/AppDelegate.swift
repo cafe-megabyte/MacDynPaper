@@ -7,6 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var windowController: MainWindowController?
     private var previewController: PreviewPanelController?
     private var launchedAsLoginItem = false
+    private var hasLaunched = false
+    /// Files whose opening launched the app.
+    private var filesToOpen: [URL] = []
 
     // MARK: - Lifecycle
 
@@ -24,9 +27,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             model.markLaunched()
             LoginItem.registerOnFirstLaunch()
         }
-        if firstLaunch || !launchedAsLoginItem {
+        hasLaunched = true
+        if !filesToOpen.isEmpty {
+            open(filesToOpen)
+            filesToOpen = []
+        } else if firstLaunch || !launchedAsLoginItem {
             showWindow(nil)
         }
+    }
+
+    /// Exported wallpapers double-clicked or dropped on the app's icon (PLAN §16). Files that launch
+    /// the app arrive before `applicationDidFinishLaunching`.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if hasLaunched { open(urls) } else { filesToOpen += urls }
+    }
+
+    private func open(_ urls: [URL]) {
+        showWindow(nil)
+        model.handleDrop(urls, on: .newProjects)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -72,6 +90,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.importWithPanel()
     }
 
+    @objc func exportWallpapers(_ sender: Any?) {
+        model.exportWithPanel(model.selectedProjectIDs)
+    }
+
     @objc func addImages(_ sender: Any?) {
         if let id = model.selectedProjectID { model.addImagesWithPanel(to: id) }
     }
@@ -79,6 +101,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(addImages(_:)) {
             return model.selectedProjectID != nil
+        }
+        if menuItem.action == #selector(exportWallpapers(_:)) {
+            return !model.exportable(model.selectedProjectIDs).isEmpty
         }
         return true
     }

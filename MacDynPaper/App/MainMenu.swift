@@ -54,6 +54,8 @@ enum MainMenu {
         menu.addItem(item(String(localized: "Import Dynamic Wallpaper…"), #selector(AppDelegate.importWallpaper(_:)), "o"))
         menu.addItem(item(String(localized: "Add Images…"), #selector(AppDelegate.addImages(_:)), "a", [.command, .shift]))
         menu.addItem(.separator())
+        menu.addItem(item(String(localized: "Export…"), #selector(AppDelegate.exportWallpapers(_:)), "e"))
+        menu.addItem(.separator())
         menu.addItem(item(String(localized: "Close"), #selector(NSWindow.performClose(_:)), "w"))
         return menu
     }

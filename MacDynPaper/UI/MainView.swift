@@ -14,8 +14,10 @@ struct MainView: View {
                 ContentUnavailableView {
                     Label("\(selected.count) Wallpapers Selected", systemImage: "photo.stack")
                 } description: {
-                    Text("Right-click or Control-click the selection to delete them all at once.")
+                    Text("Right-click or Control-click the selection to export or delete them all at once, or drag it to the Finder.")
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .fileDrop { model.handleDrop($0, on: .newProjects) }
                 .navigationTitle(Text("Wallpapers"))
             } else if let id = selected.first {
                 ProjectView(projectID: id)

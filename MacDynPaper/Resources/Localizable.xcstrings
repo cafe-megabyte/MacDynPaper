@@ -331,16 +331,6 @@
         }
       }
     },
-    "Choose a dynamic wallpaper (.heic) to import." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle ein dynamisches Hintergrundbild (.heic) zum Importieren."
-          }
-        }
-      }
-    },
     "Choose images to add." : {
       "localizations" : {
         "de" : {
@@ -1341,16 +1331,6 @@
         }
       }
     },
-    "Right-click or Control-click the selection to delete them all at once." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klicke mit der rechten Maustaste oder bei gedrückter ctrl-Taste auf die Auswahl, um alle auf einmal zu löschen."
-          }
-        }
-      }
-    },
     "Running" : {
       "localizations" : {
         "de" : {
@@ -2107,6 +2087,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ ist ein dynamisches Hintergrundbild"
+          }
+        }
+      }
+    },
+    "Choose a dynamic wallpaper (.heic) or an exported wallpaper (.dynpaper) to import." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein dynamisches Hintergrundbild (.heic) oder ein exportiertes Hintergrundbild (.dynpaper) zum Importieren."
+          }
+        }
+      }
+    },
+    "Right-click or Control-click the selection to export or delete them all at once, or drag it to the Finder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke mit der rechten Maustaste oder bei gedrückter ctrl-Taste auf die Auswahl, um alle auf einmal zu exportieren oder zu löschen, oder zieh sie in den Finder."
+          }
+        }
+      }
+    },
+    "Export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren"
+          }
+        }
+      }
+    },
+    "Export…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren …"
+          }
+        }
+      }
+    },
+    "Export Failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Export %lld Wallpapers…" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hintergrundbild exportieren …"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hintergrundbilder exportieren …"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Export %lld Wallpaper…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Export %lld Wallpapers…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Choose a folder for the %lld wallpapers." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wähle einen Ordner für das %lld Hintergrundbild."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wähle einen Ordner für die %lld Hintergrundbilder."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a folder for the %lld wallpaper."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a folder for the %lld wallpapers."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "“%@” is damaged or was exported by a newer version of MacDynPaper." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist beschädigt oder wurde mit einer neueren Version von MacDynPaper exportiert."
           }
         }
       }

@@ -13,6 +13,8 @@ enum ErrorText {
             return String(localized: "A dynamic wallpaper needs at least two images.")
         case HEICReader.ReadError.cannotOpen(let url):
             return String(localized: "“\(url.lastPathComponent)” cannot be read as an image.")
+        case ProjectBundle.BundleError.unreadable(let name):
+            return String(localized: "“\(name)” is damaged or was exported by a newer version of MacDynPaper.")
         case ProjectStore.StoreError.unreadableImage(let name):
             return String(localized: "“\(name)” cannot be read as an image.")
         case WallpaperUpdater.UpdateError.unsupportedDay:

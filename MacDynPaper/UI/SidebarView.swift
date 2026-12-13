@@ -17,6 +17,9 @@ struct SidebarView: View {
                 ForEach(model.projects) { project in
                     row(project)
                         .tag(SidebarItem.project(project.id))
+                        // Dragged to the Finder or another app, wallpapers become files (PLAN §16).
+                        // The list takes the whole selection along if the row is part of it.
+                        .itemProvider { model.itemProviderForDragging(project) }
                 }
             }
         }
@@ -124,12 +127,18 @@ struct SidebarView: View {
                 renaming = project
             }
             Button("Duplicate") { model.duplicate(project.id) }
+            Button("Export…") { model.exportWithPanel([project.id]) }
+                .disabled(project.entries.isEmpty)
             Divider()
             Button("Reset to Default…") { model.askToReset(project) }
                 .disabled(!model.canReset(project))
             Divider()
             Button("Delete…", role: .destructive) { deleting = selected }
         } else if selected.count > 1 {
+            let exportable = model.exportable(selected.map(\.id))
+            Button("Export \(exportable.count) Wallpapers…") { model.exportWithPanel(exportable.map(\.id)) }
+                .disabled(exportable.isEmpty)
+            Divider()
             Button("Delete \(selected.count) Wallpapers…", role: .destructive) { deleting = selected }
         }
     }

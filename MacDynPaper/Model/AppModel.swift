@@ -32,7 +32,7 @@ struct ConfirmationInfo: Identifiable {
 enum DropTarget {
     /// Sidebar wallpaper list or General: every file becomes a project.
     case newProjects
-    /// A project's image list: single images only.
+    /// A project's image list: single images, or exported wallpapers, which become projects.
     case project(UUID)
 }
 
@@ -89,6 +89,8 @@ final class AppModel {
     @ObservationIgnored private var updatePending = false
     @ObservationIgnored private var forcePending = false
     @ObservationIgnored private var rebuildTasks: [UUID: Task<Void, Never>] = [:]
+    /// The files written for the last drags, and the state of the project they were made from.
+    @ObservationIgnored private var draggedFiles: [UUID: (project: WallpaperProject, file: URL)] = [:]
     /// Read once per project; the imported files never change.
     @ObservationIgnored private var importStandards: [UUID: ImportStandard] = [:]
 
@@ -452,9 +454,9 @@ final class AppModel {
 
     func importWithPanel() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.heic, .heif]
+        panel.allowedContentTypes = [.heic, .heif, .dynpaper]
         panel.allowsMultipleSelection = false
-        panel.message = String(localized: "Choose a dynamic wallpaper (.heic) to import.")
+        panel.message = String(localized: "Choose a dynamic wallpaper (.heic) or an exported wallpaper (.dynpaper) to import.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         warnAboutTakenNames([url]) { [weak self] _ in self?.importWallpaper(from: url) }
     }
@@ -490,16 +492,28 @@ final class AppModel {
         confirmation = question
     }
 
+    /// Adds a dynamic wallpaper or an exported bundle to the store.
+    private func addToStore(_ url: URL) throws -> (project: WallpaperProject, isApproximate: Bool) {
+        if ProjectBundle.isBundle(url) {
+            let project = try store.importBundle(from: url)
+            // With images of its own it must be encoded first.
+            if !project.masterIsCurrent { didChangeImages(of: project.id) }
+            return (project, false)
+        }
+        let (project, result) = try store.importWallpaper(from: url, name: Importer.name(for: url))
+        return (project, result.usedFallback)
+    }
+
     func importWallpaper(from url: URL) {
         perform {
-            let (project, result) = try store.importWallpaper(from: url, name: Importer.name(for: url))
+            let (project, isApproximate) = try addToStore(url)
             reloadProjects()
             selection = [.project(project.id)]
-            if result.usedFallback {
+            if isApproximate {
                 showAlert(String(localized: "Check the Times"),
                           String(localized: "The metadata of this file does not describe a real sun path. The images were placed approximately."))
             }
-            if settings.activeProjectID == nil { setActive(project.id) }
+            if settings.activeProjectID == nil, project.isActivatable { setActive(project.id) }
         }
     }
 
@@ -553,6 +567,91 @@ final class AppModel {
         }
     }
 
+    // MARK: - Export (PLAN §16)
+
+    /// The wallpapers among `ids` that can be exported: those with images.
+    func exportable(_ ids: [UUID]) -> [WallpaperProject] {
+        projects.filter { ids.contains($0.id) && !$0.entries.isEmpty }
+    }
+
+    /// Asks for the place: for one wallpaper also for the name, for several for a folder.
+    func exportWithPanel(_ ids: [UUID]) {
+        let projects = exportable(ids)
+        guard let first = projects.first else { return }
+        if projects.count == 1 {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.dynpaper]
+            panel.nameFieldStringValue = ProjectBundle.fileName(for: first.name)
+            panel.prompt = String(localized: "Export")
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            // The panel has already asked whether to replace an existing file.
+            export(projects) { _ in url }
+        } else {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.canCreateDirectories = true
+            panel.message = String(localized: "Choose a folder for the \(projects.count) wallpapers.")
+            panel.prompt = String(localized: "Export")
+            guard panel.runModal() == .OK, let folder = panel.url else { return }
+            export(projects) { ProjectBundle.unusedURL(for: $0.name, in: folder) }
+        }
+    }
+
+    private func export(_ projects: [WallpaperProject], to destination: @escaping @Sendable (WallpaperProject) -> URL) {
+        do {
+            let staging = try ExportStaging.makeFolder()
+            let files = try projects.map { ($0, try store.exportBundle(of: $0.id, into: staging)) }
+            Task {
+                let result = await Task.detached(priority: .userInitiated) {
+                    defer { try? FileManager.default.removeItem(at: staging) }
+                    for (project, file) in files { try Self.move(file, to: destination(project)) }
+                }.result
+                if case .failure(let error) = result { showExportError(error) }
+            }
+        } catch {
+            showExportError(error)
+        }
+    }
+
+    /// Puts a finished bundle at `destination`, replacing what is there. Never leaves a half-copied
+    /// one behind, even if the volume is full or gets disconnected.
+    private nonisolated static func move(_ file: URL, to destination: URL) throws {
+        let fm = FileManager.default
+        let folder = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true)
+        defer { try? fm.removeItem(at: folder) }
+        let copy = folder.appendingPathComponent(destination.lastPathComponent)
+        try fm.copyItem(at: file, to: copy)
+        if fm.fileExists(atPath: destination.path) {
+            _ = try fm.replaceItemAt(destination, withItemAt: copy, options: .usingNewMetadataOnly)
+        } else {
+            try fm.moveItem(at: copy, to: destination)
+        }
+    }
+
+    /// Writes a dragged wallpaper as a file. It is finished when the drag starts: every app takes a
+    /// file, while not all of them take file promises. `nil` if there is nothing to drag.
+    func itemProviderForDragging(_ project: WallpaperProject) -> NSItemProvider? {
+        guard !project.entries.isEmpty else { return nil }
+        // SwiftUI may ask more than once per drag.
+        if let last = draggedFiles[project.id], last.project == project,
+           FileManager.default.fileExists(atPath: last.file.path) {
+            return NSItemProvider(object: last.file as NSURL)
+        }
+        do {
+            let file = try store.exportBundle(of: project.id, into: ExportStaging.makeFolder())
+            draggedFiles[project.id] = (project, file)
+            return NSItemProvider(object: file as NSURL)
+        } catch {
+            showExportError(error)
+            return nil
+        }
+    }
+
+    private func showExportError(_ error: Error) {
+        showAlert(String(localized: "Export Failed"), ErrorText.describe(error))
+    }
+
     // MARK: - Images (PLAN §6.4, §6.5, §12)
 
     /// Selects the image `offset` rows further down in the list, if there is one.
@@ -586,7 +685,8 @@ final class AppModel {
     static let dropConfirmationThreshold = 5
 
     func handleDrop(_ urls: [URL], on target: DropTarget) {
-        let urls = urls.filter(\.isFileURL)
+        // Dragged from the sidebar and dropped in the window again: nothing to import.
+        let urls = urls.filter { $0.isFileURL && !ExportStaging.contains($0) }
         guard !urls.isEmpty else { return }
         Task {
             let scan = await Task.detached(priority: .userInitiated) { ImageScan.scan(urls) }.value
@@ -603,7 +703,7 @@ final class AppModel {
             return
         }
         // A lone single image is fine: it starts a new wallpaper.
-        if scan.dynamic.isEmpty, scan.single.count == 1 {
+        if scan.wallpapers.isEmpty, scan.single.count == 1 {
             let url = scan.single[0]
             warnAboutTakenNames([url]) { [weak self] _ in self?.createProject(fromImage: url) }
             return
@@ -613,7 +713,7 @@ final class AppModel {
                       String(localized: "The dropped items include \(scan.single.count) single images. The wallpaper list takes finished dynamic wallpapers; each becomes its own wallpaper. Drag single images into an open wallpaper on the right."))
             return
         }
-        let files = scan.dynamic
+        let files = scan.wallpapers
         let importFiles: @MainActor ([URL]) -> Void = { [weak self] in self?.importWallpapers($0) }
         let hasTakenNames = !Importer.filesWithTakenNames(files, existing: projects.map(\.name)).isEmpty
         // One question is enough: the one about names also says how many files there are.
@@ -638,6 +738,11 @@ final class AppModel {
     }
 
     private func dropIntoProject(_ scan: ImageScan, id: UUID, droppedSingleFile: Bool) {
+        // Exported wallpapers can only be meant as wallpapers of their own.
+        if !scan.bundles.isEmpty, scan.dynamic.isEmpty, scan.single.isEmpty {
+            dropAsProjects(scan)
+            return
+        }
         guard let project = project(id) else { return }
         // A single dynamic wallpaper: offer to take its images apart instead of refusing.
         if droppedSingleFile, scan.dynamic.count == 1, scan.single.isEmpty {
@@ -650,9 +755,9 @@ final class AppModel {
                 action: { [weak self] in self?.extractImages(from: url, into: id) })
             return
         }
-        guard scan.dynamic.isEmpty else {
+        guard scan.wallpapers.isEmpty else {
             showAlert(String(localized: "Dynamic Wallpapers Included"),
-                      String(localized: "The dropped items include \(scan.dynamic.count) dynamic wallpapers. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper."))
+                      String(localized: "The dropped items include \(scan.wallpapers.count) dynamic wallpapers. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper."))
             return
         }
         guard !scan.single.isEmpty else {
@@ -677,10 +782,10 @@ final class AppModel {
         var last: UUID?
         for url in files {
             do {
-                let (project, result) = try store.importWallpaper(from: url, name: Importer.name(for: url))
+                let (project, isApproximate) = try addToStore(url)
                 last = project.id
-                if result.usedFallback { approximate.append(url.lastPathComponent) }
-                if settings.activeProjectID == nil { settings.activeProjectID = project.id; saveSettings(); requestUpdate(force: true) }
+                if isApproximate { approximate.append(url.lastPathComponent) }
+                if settings.activeProjectID == nil, project.isActivatable { settings.activeProjectID = project.id; saveSettings(); requestUpdate(force: true) }
             } catch {
                 failures.append("\(url.lastPathComponent): \(ErrorText.describe(error))")
             }

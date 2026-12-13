@@ -1,4 +1,4 @@
-// Code signing for the MacDynPaper app target.
+// Code signing for the MacDynPaper app and its Quick Look extensions.
 //
 // Without further setup the app is signed to run locally on this Mac only, with no team.
 // For signing with your own Apple Developer team, copy Signing.local.xcconfig.example to

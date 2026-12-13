@@ -71,6 +71,7 @@ The further from the equinox and from 37° N, the worse it gets.
 4. Never modify the user's source files. Never re-encode images more often than necessary.
 5. Run invisibly in the background (no Dock icon, no menu bar extra). While the window is
    open, behave like a regular Mac app (menu bar, Dock icon, ⌘Q, ⌘W).
+6. Take a wallpaper with all its changes to another Mac as one file (§16).
 
 ### Non-goals
 
@@ -122,6 +123,10 @@ The further from the equinox and from 37° N, the worse it gets.
     the user session's start (the Dock's start time).
 - Reopen (double-click while running, or Dock icon click while the window is open):
   `applicationShouldHandleReopen` shows the window.
+- Opening files (double-click on a `.dynpaper` file, or files dropped on the app's icon):
+  `application(_:open:)` shows the window and treats them like files dropped on the sidebar
+  (§12). Files that launch the app arrive before `applicationDidFinishLaunching`, so they wait
+  until the app is ready.
 - Pause / Resume lives in General (§12).
 
 ## 6. Data model
@@ -500,8 +505,9 @@ title follows the selection ("General" or the project name) via scene bridging.
 
 - A fixed **General** item at the top.
 - Section **Wallpapers**: the projects, the active one marked. Actions in the context menu,
-  the toolbar and the File menu: New Empty Wallpaper, Import Dynamic Wallpaper…, Duplicate,
-  Rename, Reset to Default… (§6.6, asks first), Delete, Set Active, Mark as Favorite.
+  the toolbar and the File menu: New Empty Wallpaper, Import Dynamic Wallpaper…, Export…
+  (§16), Duplicate, Rename, Reset to Default… (§6.6, asks first), Delete, Set Active, Mark as
+  Favorite. With several selected: Export and Delete. Rows can be dragged out as files (§16).
   Favorites have an outlined star in front of the name; the order stays alphabetical, and a
   duplicate does not inherit the mark.
 
@@ -546,7 +552,8 @@ title follows the selection ("General" or the project name) via scene bridging.
 
 **Drag & drop** (whole window; dropped folders are searched recursively, hidden files and
 packages skipped, only files ImageIO reads as images count; a file is "dynamic" if it
-carries `solar`/`apr`/`h24` metadata):
+carries `solar`/`apr`/`h24` metadata; `.dynpaper` bundles (§16) count as dynamic wallpapers
+unless noted otherwise):
 
 - **Sidebar and General** (expectation: every file becomes its own wallpaper):
   - only dynamic wallpapers → import each as a project; the first is activated if none is
@@ -559,6 +566,7 @@ carries `solar`/`apr`/`h24` metadata):
     the project. Extracted images keep their phases from the file; a phase closer than
     5 minutes (today) to an existing one goes to the largest gap (§6.5). They reference
     the file via `Source.fileImage` and carry no `original` timing;
+  - only `.dynpaper` bundles → import them as wallpapers of their own, as in the sidebar;
   - any dynamic wallpaper among several files or inside a folder → abort with an
     explanation, nothing is added;
   - otherwise add the single images.
@@ -596,7 +604,7 @@ list, never the desktop):
 - a dot at this entry's position, colored by band (night / twilight / day).
 
 **Menu bar** (only while the window is open, §5): app menu (About, Quit), File (New Empty
-Wallpaper, Import…), Edit, Window, Help.
+Wallpaper, Import…, Add Images…, Export… ⌘E), Edit, Window, Help.
 
 ## 13. Findings and open points
 
@@ -626,7 +634,7 @@ MacDynPaper.xcodeproj
 MacDynPaper/                app target
     App/                    main.swift, AppDelegate, MainMenu, MainWindowController,
                             PreviewPanelController, LoginItem, LaunchDetector
-    Model/                  AppModel (observable UI state), ErrorText
+    Model/                  AppModel (observable UI state), ErrorText, ExportStaging (§16)
     Scheduling/             UpdateScheduler
     Appearance/             SystemAppearance (reads and sets light/dark mode, §15)
     Location/               LocationProvider, PlaceSearch
@@ -635,19 +643,25 @@ MacDynPaper/                app target
                             SolarPhase+Text, FileDrop (drop target modifier)
     Resources/              Assets.xcassets, AppIcon.icon, Localizable.xcstrings,
                             InfoPlist.xcstrings
-Support/                    MacDynPaper-Info.plist (preprocessed, build number),
-                            AppIcon.swift (draws the icon art, see below)
+Extensions/                 app extensions for `.dynpaper` files (§16)
+    Thumbnail/              ThumbnailProvider (Finder icon, if the file has lost its own)
+    Preview/                PreviewController (Quick Look)
+Support/                    Info.plist files of the app and the extensions (the app's is
+                            preprocessed, build number), AppIcon.swift (draws the icon art,
+                            see below)
 MacDynPaperKit/             local Swift package
     Package.swift
     Sources/MacDynPaperKit/
         Solar/              SolarCalculator, SolarDay, PhaseMapper, SunPathFit, MacOSSun,
                             AppearanceSchedule (§15)
         Model/              WallpaperProject, ImageEntry, SolarPhase, AppSettings, ProjectStore,
-                            ImageScan (classifies dropped files and folders)
+                            ProjectBundle (`.dynpaper`, §16), ImageScan (classifies dropped
+                            files and folders)
         HEIC/               DesktopMetadata (solar/apr/h24 plist + XMP), ISOBMFF, HEICReader,
                             HEICBuilder, HEIFPatcher
         Wallpaper/          Projector (incl. PhaseRules), Importer, OriginalTiming,
-                            WallpaperUpdater (output files and rotation), WallpaperApplier
+                            WallpaperUpdater (output files and rotation), WallpaperApplier,
+                            BundleIcon (light and dark Finder icon, §16)
         Location/           TimeZoneLocation
     Sources/mdp/            debug command (info, import, list, project, apply, current, set,
                             fixture, probe: measures where macOS places the sun,
@@ -659,7 +673,8 @@ MacDynPaperKit/             local Swift package
                             original timing, macOS sun model), HEICTests (metadata,
                             patcher, build, store, import, drop scan and extract, current
                             image, written metadata evaluated like macOS),
-                            AppearanceTests (light/dark switch times, §15)
+                            AppearanceTests (light/dark switch times, §15),
+                            BundleTests (export, import, damaged bundles, icon, §16)
     Tests/Fixtures/         SolarSample.heic: 16 desert scenes, 160 × 90, 17 KB, with the sun
                             positions of Apple's Mojave wallpaper (written by `mdp fixture`)
 ```
@@ -700,3 +715,65 @@ a switch in General, off by default (`AppSettings.appearance`).
   changes, location changes. Pause (§10) affects only the wallpaper.
 - If macOS' Appearance is set to Auto, General warns that macOS will switch as well and
   links to the Appearance settings; the app does not change that setting itself.
+
+## 16. Export and import
+
+A wallpaper can be taken to another Mac with all its changes, as one file with the extension
+`.dynpaper` (`ProjectBundle`).
+
+**Format.** A package (a folder the Finder shows as one file) with the layout of a project
+folder (§6):
+
+```
+Name.dynpaper/
+    project.json            the project, as in the store
+    Source/imported.heic    the imported original, if there is one (Reset to Default needs it)
+    Images/                 added images
+    Thumbs/                 small images for the Finder and Quick Look
+    Icon\r                  the Finder icon (hidden)
+```
+
+- Image files are copied byte for byte, including any metadata such as a photo's place.
+- Left out: `Build/` (the importing Mac makes it again), the favorite mark and everything that
+  belongs to the Mac rather than the wallpaper (§11, §15).
+- The type `de.cafe-megabyte.dynpaper` is declared in the app's Info.plist. It is fixed, even if
+  a developer changes the bundle ID.
+
+**Export:**
+
+- File menu and context menu "Export…": one wallpaper → save panel; several → choose a folder.
+  In a folder nothing is replaced: a taken name gets a number.
+- Dragging rows out of the sidebar. The files are written when the drag starts, into a temporary
+  folder (`ExportStaging`; cleared of folders older than a day). No file promises, because not
+  every app takes them. The images are cloned, so even a 6K wallpaper takes less than half a
+  second. Dropping the rows on the app's own window does nothing.
+- Empty wallpapers cannot be exported.
+
+**Import:** Import Dynamic Wallpaper…, drag & drop into the window (§12), double-click, or drop
+on the app's icon (§5).
+
+- The wallpaper gets a new ID, so the same file can be imported twice, and the name it had, or
+  the file's name if the file was renamed. The question about taken names (§12) applies.
+- If all images come from the imported original, that file becomes the master at once (§8).
+  Otherwise the images are encoded first, as after adding images.
+- Bundles come from other Macs, so nothing in them is trusted: only the files the manifest refers
+  to are copied; symbolic links, paths out of the bundle, missing images, impossible values and
+  duplicate IDs are refused, and nothing is left behind.
+
+**Finder icon:** the light image, and in dark mode the dark one.
+
+- `BundleIcon` writes a custom icon into the bundle (`Icon\r`, type `icns`). An `icns` can
+  contain a second set of images for dark mode; macOS switches by itself. It needs no app, so
+  the icon also shows on a Mac without MacDynPaper.
+- The mark "has a custom icon" is an extended attribute of the bundle folder. Some ways of
+  sending lose it, e.g. a zip archive. Then the thumbnail extension draws the icon from the
+  images. It looks at the appearance when it draws, and macOS caches the result, so this icon
+  may keep the old appearance for a while after a switch.
+
+**Quick Look** (preview extension): the image for the current appearance, up to 16 images
+through the day, name, number of images and size.
+
+Both extensions are sandboxed, as macOS requires, and read only the file they are given.
+
+**Testing:** LaunchServices does not offer apps inside temporary folders as the default app, so
+double-clicking finds no app for a build in `/private/tmp`.

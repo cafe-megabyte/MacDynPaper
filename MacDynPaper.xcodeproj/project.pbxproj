@@ -22,6 +22,10 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* MacDynPaperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000020 /* MacDynPaperKit */; };
+		A10000000000000000000060 /* MacDynPaperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000059 /* MacDynPaperKit */; };
+		A10000000000000000000061 /* MacDynPaperThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000051 /* MacDynPaperThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000080 /* MacDynPaperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000079 /* MacDynPaperKit */; };
+		A10000000000000000000081 /* MacDynPaperPreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* MacDynPaperPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,13 +36,58 @@
 			remoteGlobalIDString = A10000000000000000000030;
 			remoteInfo = "Generate Build Number";
 		};
+		A10000000000000000000062 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000013 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000050;
+			remoteInfo = MacDynPaperThumbnail;
+		};
+		A10000000000000000000064 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000013 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000030;
+			remoteInfo = "Generate Build Number";
+		};
+		A10000000000000000000082 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000013 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000070;
+			remoteInfo = MacDynPaperPreview;
+		};
+		A10000000000000000000084 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000013 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000030;
+			remoteInfo = "Generate Build Number";
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000000000000000000090 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000061 /* MacDynPaperThumbnail.appex in Embed Foundation Extensions */,
+				A10000000000000000000081 /* MacDynPaperPreview.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000002 /* MacDynPaper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacDynPaper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000003 /* MacDynPaperKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = MacDynPaperKit; sourceTree = "<group>"; };
 		A10000000000000000000004 /* PLAN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PLAN.md; sourceTree = "<group>"; };
 		A10000000000000000000040 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000051 /* MacDynPaperThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MacDynPaperThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000071 /* MacDynPaperPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MacDynPaperPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -52,6 +101,18 @@
 			path = Support;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000052 /* Thumbnail */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Thumbnail;
+			path = Extensions/Thumbnail;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000072 /* Preview */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Preview;
+			path = Extensions/Preview;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -60,6 +121,22 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* MacDynPaperKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000054 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000060 /* MacDynPaperKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000074 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000080 /* MacDynPaperKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -73,6 +150,7 @@
 				A10000000000000000000040 /* Signing.xcconfig */,
 				A10000000000000000000003 /* MacDynPaperKit */,
 				A10000000000000000000005 /* MacDynPaper */,
+				A10000000000000000000091 /* Extensions */,
 				A10000000000000000000037 /* Support */,
 				A10000000000000000000008 /* Products */,
 			);
@@ -82,8 +160,19 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000002 /* MacDynPaper.app */,
+				A10000000000000000000051 /* MacDynPaperThumbnail.appex */,
+				A10000000000000000000071 /* MacDynPaperPreview.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000091 /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000052 /* Thumbnail */,
+				A10000000000000000000072 /* Preview */,
+			);
+			name = Extensions;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -96,11 +185,14 @@
 				A10000000000000000000011 /* Sources */,
 				A10000000000000000000006 /* Frameworks */,
 				A10000000000000000000012 /* Resources */,
+				A10000000000000000000090 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				A10000000000000000000036 /* PBXTargetDependency */,
+				A10000000000000000000063 /* PBXTargetDependency */,
+				A10000000000000000000083 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000005 /* MacDynPaper */,
@@ -112,6 +204,54 @@
 			productName = MacDynPaper;
 			productReference = A10000000000000000000002 /* MacDynPaper.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000050 /* MacDynPaperThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000056 /* Build configuration list for PBXNativeTarget "MacDynPaperThumbnail" */;
+			buildPhases = (
+				A10000000000000000000053 /* Sources */,
+				A10000000000000000000054 /* Frameworks */,
+				A10000000000000000000055 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000065 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000052 /* Thumbnail */,
+			);
+			name = MacDynPaperThumbnail;
+			packageProductDependencies = (
+				A10000000000000000000059 /* MacDynPaperKit */,
+			);
+			productName = MacDynPaperThumbnail;
+			productReference = A10000000000000000000051 /* MacDynPaperThumbnail.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A10000000000000000000070 /* MacDynPaperPreview */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000076 /* Build configuration list for PBXNativeTarget "MacDynPaperPreview" */;
+			buildPhases = (
+				A10000000000000000000073 /* Sources */,
+				A10000000000000000000074 /* Frameworks */,
+				A10000000000000000000075 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000085 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000072 /* Preview */,
+			);
+			name = MacDynPaperPreview;
+			packageProductDependencies = (
+				A10000000000000000000079 /* MacDynPaperKit */,
+			);
+			productName = MacDynPaperPreview;
+			productReference = A10000000000000000000071 /* MacDynPaperPreview.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -127,6 +267,12 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					A10000000000000000000030 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A10000000000000000000050 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A10000000000000000000070 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -150,6 +296,8 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000009 /* MacDynPaper */,
+				A10000000000000000000050 /* MacDynPaperThumbnail */,
+				A10000000000000000000070 /* MacDynPaperPreview */,
 				A10000000000000000000030 /* Generate Build Number */,
 			);
 		};
@@ -157,6 +305,20 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		A10000000000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000055 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000075 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -193,6 +355,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000053 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000073 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -200,6 +376,26 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000030 /* Generate Build Number */;
 			targetProxy = A10000000000000000000035 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000063 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000050 /* MacDynPaperThumbnail */;
+			targetProxy = A10000000000000000000062 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000065 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000030 /* Generate Build Number */;
+			targetProxy = A10000000000000000000064 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000083 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000070 /* MacDynPaperPreview */;
+			targetProxy = A10000000000000000000082 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000085 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000030 /* Generate Build Number */;
+			targetProxy = A10000000000000000000084 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -322,6 +518,118 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000057 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000040 /* Signing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = Extensions/Thumbnail/Thumbnail.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Thumbnail-Info.plist";
+				INFOPLIST_PREFIX_HEADER = "$(PROJECT_TEMP_DIR)/BuildNumber.c";
+				INFOPLIST_PREPROCESS = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).Thumbnail";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000058 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000040 /* Signing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = Extensions/Thumbnail/Thumbnail.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Thumbnail-Info.plist";
+				INFOPLIST_PREFIX_HEADER = "$(PROJECT_TEMP_DIR)/BuildNumber.c";
+				INFOPLIST_PREPROCESS = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).Thumbnail";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A10000000000000000000077 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000040 /* Signing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = Extensions/Preview/Preview.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Preview-Info.plist";
+				INFOPLIST_PREFIX_HEADER = "$(PROJECT_TEMP_DIR)/BuildNumber.c";
+				INFOPLIST_PREPROCESS = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).Preview";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000078 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000040 /* Signing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ARCHS = arm64;
+				CODE_SIGN_ENTITLEMENTS = Extensions/Preview/Preview.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Support/Preview-Info.plist";
+				INFOPLIST_PREFIX_HEADER = "$(PROJECT_TEMP_DIR)/BuildNumber.c";
+				INFOPLIST_PREPROCESS = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).Preview";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -352,6 +660,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A10000000000000000000056 /* Build configuration list for PBXNativeTarget "MacDynPaperThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000057 /* Debug */,
+				A10000000000000000000058 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000076 /* Build configuration list for PBXNativeTarget "MacDynPaperPreview" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000077 /* Debug */,
+				A10000000000000000000078 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -363,6 +689,14 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		A10000000000000000000020 /* MacDynPaperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MacDynPaperKit;
+		};
+		A10000000000000000000059 /* MacDynPaperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MacDynPaperKit;
+		};
+		A10000000000000000000079 /* MacDynPaperKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MacDynPaperKit;
 		};

@@ -36,23 +36,20 @@ public struct ProjectStore: Sendable {
     public var settingsURL: URL { root.appendingPathComponent("settings.json") }
 
     public func folder(for id: UUID) -> URL {
-        projectsDirectory.appendingPathComponent("\(id.uuidString).dynpaper", isDirectory: true)
+        projectsDirectory.appendingPathComponent("\(id.uuidString).\(ProjectBundle.fileExtension)", isDirectory: true)
     }
 
     public func manifestURL(for id: UUID) -> URL { folder(for: id).appendingPathComponent("project.json") }
     public func masterURL(for id: UUID) -> URL { folder(for: id).appendingPathComponent("Build/master.heic") }
-    public func importedSourceURL(for id: UUID) -> URL { folder(for: id).appendingPathComponent("Source/imported.heic") }
+    public func importedSourceURL(for id: UUID) -> URL { folder(for: id).appendingPathComponent(ProjectBundle.importedSourcePath) }
     public func imagesDirectory(for id: UUID) -> URL { folder(for: id).appendingPathComponent("Images", isDirectory: true) }
     public func thumbnailURL(for entryID: UUID, in projectID: UUID) -> URL {
-        folder(for: projectID).appendingPathComponent("Thumbs/\(entryID.uuidString).jpg")
+        folder(for: projectID).appendingPathComponent(ProjectBundle.thumbnailPath(of: entryID))
     }
 
     public func sourceURL(of entry: ImageEntry, in projectID: UUID) -> (url: URL, index: Int) {
-        switch entry.source {
-        case .imported(let index): (importedSourceURL(for: projectID), index)
-        case .file(let name): (imagesDirectory(for: projectID).appendingPathComponent(name), 0)
-        case .fileImage(let name, let index): (imagesDirectory(for: projectID).appendingPathComponent(name), index)
-        }
+        let (path, index) = ProjectBundle.sourcePath(of: entry)
+        return (folder(for: projectID).appendingPathComponent(path), index)
     }
 
     // MARK: - Settings
@@ -74,7 +71,7 @@ public struct ProjectStore: Sendable {
         let fm = FileManager.default
         guard let folders = try? fm.contentsOfDirectory(at: projectsDirectory, includingPropertiesForKeys: nil) else { return [] }
         return folders
-            .filter { $0.pathExtension == "dynpaper" }
+            .filter(ProjectBundle.isBundle)
             .compactMap { try? Self.decoder.decode(WallpaperProject.self, from: Data(contentsOf: $0.appendingPathComponent("project.json"))) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -292,7 +289,7 @@ public struct ProjectStore: Sendable {
 
     /// If only imported images are left, the imported file itself is the master, as right after
     /// the import, and nothing needs to be re-encoded.
-    private func useImportedFileAsMaster(_ project: inout WallpaperProject) throws {
+    func useImportedFileAsMaster(_ project: inout WallpaperProject) throws {
         let indices = project.entries.compactMap { entry -> Int? in
             if case .imported(let index) = entry.source { index } else { nil }
         }

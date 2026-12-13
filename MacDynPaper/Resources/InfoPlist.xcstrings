@@ -27,6 +27,23 @@
       },
       "shouldTranslate" : false
     },
+    "MacDynPaper Wallpaper" : {
+      "comment" : "Name of the .dynpaper file type",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacDynPaper-Hintergrundbild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacDynPaper Wallpaper"
+          }
+        }
+      }
+    },
     "NSAppleEventsUsageDescription" : {
       "comment" : "Privacy - AppleEvents Sending Usage Description",
       "localizations" : {

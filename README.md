@@ -39,6 +39,10 @@ in Madrid in June.
   *Reset to Default* to take back your changes.
 - **Compare pictures up close.** Click a picture or press Space for a large floating preview.
   It stays in place while you step through the pictures with the arrow keys.
+- **Take it to another Mac.** Drag a wallpaper from the list to the Finder, or choose
+  *File › Export…*: you get one `.dynpaper` file with all pictures and your changes. On the
+  other Mac, double-click it or drop it into the window. In the Finder it shows its own light
+  or dark picture as its icon, and Space shows a preview.
 - **Look ahead.** A preview slider shows the times on any day of the year, next to the times
   of the original file, so you can see what the app changes.
 - **Light and dark mode.** Choose which picture to show when you set a static appearance.
@@ -140,13 +144,14 @@ or *Without location*. If the pictures change at the wrong times, try the other 
 
 ```
 MacDynPaper/       the app: AppKit lifecycle, SwiftUI window, scheduling, location
+Extensions/        Finder icon and Quick Look preview for exported wallpapers
 MacDynPaperKit/    Swift package with the engine
   Solar/           sun calculator (NOAA), phase mapping, sun-path fit, macOS' sun model
   HEIC/            metadata codec, HEIC reader and builder, in-place metadata patcher
   Wallpaper/       import, daily projection, output files, applying the wallpaper
   mdp/             command-line tool for testing and diagnosis
 Config/            code signing settings
-Support/           Info.plist, app icon generator
+Support/           Info.plist files, app icon generator
 docs/images/       images for this page
 PLAN.md            the full design: data model, phases, HEIC pipeline, measurements
 ```

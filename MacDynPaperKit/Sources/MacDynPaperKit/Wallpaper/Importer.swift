@@ -34,7 +34,8 @@ public enum Importer {
 
     /// The name a wallpaper gets when `file` is imported.
     public static func name(for file: URL) -> String {
-        file.deletingPathExtension().lastPathComponent
+        if ProjectBundle.isBundle(file), let bundle = try? ProjectBundle(url: file) { return bundle.importName }
+        return file.deletingPathExtension().lastPathComponent
     }
 
     /// The files whose ``name(for:)`` is already taken, by an existing wallpaper or by an earlier
