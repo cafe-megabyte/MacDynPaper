@@ -78,6 +78,12 @@ Please don't choose a team in Xcode's *Signing & Capabilities* tab: Xcode would 
 `project.pbxproj`, which is shared. If Xcode reports that the bundle ID is taken, set your own
 `PRODUCT_BUNDLE_IDENTIFIER` in the same file.
 
+The version is set in one place, `MARKETING_VERSION` in `Config/Version.xcconfig`; please don't
+change it in a target's *General* tab. Every build gets a new build number (date and time),
+which a pre-action of the scheme writes to `Config/BuildNumber.xcconfig`. To keep the number for
+the next build only, set `KEEP_BUILD_NUMBER = YES` in that file. If you add a scheme, give it
+the same build pre-action.
+
 The engine is a Swift package with its own tests:
 
 ```bash
@@ -150,7 +156,8 @@ MacDynPaperKit/    Swift package with the engine
   HEIC/            metadata codec, HEIC reader and builder, in-place metadata patcher
   Wallpaper/       import, daily projection, output files, applying the wallpaper
   mdp/             command-line tool for testing and diagnosis
-Config/            code signing settings
+Config/            version, build number and code signing settings
+Scripts/           script that sets the build number
 Support/           Info.plist files, app icon generator
 docs/images/       images for this page
 PLAN.md            the full design: data model, phases, HEIC pipeline, measurements
