@@ -356,6 +356,28 @@ imported earlier.
 - If only imported images remain, the master becomes a clone of the imported file again (§8.3)
   instead of being re-encoded.
 
+### 6.7 Copying settings to other wallpapers
+
+*Copy Settings* and *Paste Settings…* (sidebar context menu, Edit menu with ⇧⌘C / ⇧⌘V) carry the
+settings of one wallpaper (`WallpaperSettings`) over to one or several others.
+
+- Copied are the phases of the images and the choice for light and dark mode, where automatic
+  stays automatic. Not copied: images, name, favorite mark, and the imported timing (`original`).
+- Images are matched by their order in the day. With the same number of images, a night image may
+  come just before midnight in one wallpaper and just after it in the other; the order is then
+  shifted so that the remaining images still match.
+- With different numbers, the settings reach as far as possible, starting at the first image. The
+  question warns and lists these wallpapers.
+  - Fewer images than times: the last times are left out. If the light or dark image is among
+    them, the wallpaper keeps its own choice.
+  - More images than times: the last images keep their times. Those that would not come at least
+    5 minutes (today, §6.4) after the one before them move back just as far as needed. If the
+    solar day ends first, they go on after midnight, up to the first image; if even that is too
+    short, they share the time evenly.
+- Pasting asks first, as it replaces the times set there. The master stays usable (§8.1).
+- The copy is a snapshot: later changes to the source don't matter. It is kept in memory until the
+  app quits and leaves the clipboard alone.
+
 ## 7. Solar engine
 
 - `SolarCalculator`: NOAA algorithm (declination, equation of time, hour angle,
@@ -512,8 +534,9 @@ title follows the selection ("General" or the project name) via scene bridging.
 - A fixed **General** item at the top.
 - Section **Wallpapers**: the projects, the active one marked. Actions in the context menu,
   the toolbar and the File menu: New Empty Wallpaper, Import Dynamic Wallpaper…, Export…
-  (§16), Duplicate, Rename, Reset to Default… (§6.6, asks first), Delete, Set Active, Mark as
-  Favorite. With several selected: Export and Delete. Rows can be dragged out as files (§16).
+  (§16), Duplicate, Rename, Copy Settings and Paste Settings… (§6.7), Reset to
+  Default… (§6.6, asks first), Delete, Set Active, Mark as Favorite. With several selected:
+  Export, Paste Settings… and Delete. Rows can be dragged out as files (§16).
   Favorites have an outlined star in front of the name; the order stays alphabetical, and a
   duplicate does not inherit the mark.
 

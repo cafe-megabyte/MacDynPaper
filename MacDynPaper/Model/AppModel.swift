@@ -69,6 +69,8 @@ final class AppModel {
     var previewDay: Int?
     var alert: AlertInfo?
     var confirmation: ConfirmationInfo?
+    /// Settings to paste into other wallpapers, as they were when copied, and where they are from.
+    private(set) var copiedSettings: (name: String, settings: WallpaperSettings)?
 
     // Status (PLAN §12 General).
     private(set) var lastUpdate: Date?
@@ -807,10 +809,14 @@ final class AppModel {
         }
     }
 
-    /// Up to five file names, then "and N more".
+    /// Up to five names, then "and N more".
     private static func nameList(_ urls: [URL]) -> String {
-        let shown = urls.prefix(5).map(\.lastPathComponent).joined(separator: "\n")
-        let rest = urls.count - 5
+        nameList(urls.map(\.lastPathComponent))
+    }
+
+    private static func nameList(_ names: [String]) -> String {
+        let shown = names.prefix(5).joined(separator: "\n")
+        let rest = names.count - 5
         return rest > 0 ? shown + "\n" + String(localized: "and \(rest) more") : shown
     }
 
@@ -912,6 +918,67 @@ final class AppModel {
     private func didChangeMetadata(of id: UUID) {
         reloadProjects()
         if settings.activeProjectID == id { requestUpdate(force: true) }
+    }
+
+    // MARK: - Copying settings (PLAN §6.7)
+
+    func canCopySettings(_ ids: [UUID]) -> Bool {
+        ids.count == 1 && project(ids[0])?.entries.isEmpty == false
+    }
+
+    func copySettings(of id: UUID) {
+        guard let project = project(id), !project.entries.isEmpty else { return }
+        copiedSettings = (project.name, WallpaperSettings(of: project))
+    }
+
+    /// Whether pasting would change something.
+    func canPasteSettings(into ids: [UUID]) -> Bool {
+        guard let copied = copiedSettings?.settings else { return false }
+        let day = today
+        return ids.compactMap(project).contains { copied.applied(to: $0, day: day) != $0 }
+    }
+
+    /// Pastes the copied settings. Asks first, because the times set there are lost, and warns
+    /// about wallpapers with a different number of images.
+    func askToPasteSettings(into ids: [UUID]) {
+        guard let (name, copied) = copiedSettings else { return }
+        let day = today
+        let targets = projects.filter { ids.contains($0.id) && copied.applied(to: $0, day: day) != $0 }
+        guard let first = targets.first else { return }
+        let fewer = targets.filter { $0.entries.count < copied.imageCount }
+        let more = targets.filter { $0.entries.count > copied.imageCount }
+
+        func list(_ projects: [WallpaperProject]) -> String {
+            Self.nameList(projects.map { "\($0.name) (\($0.entries.count))" })
+        }
+        var message = [String(localized: "The times of the images and the choice for light and dark mode are taken from “\(name)” and replace the current ones.")]
+        if !fewer.isEmpty {
+            message.append(String(localized: "Fewer images than “\(name)” (\(copied.imageCount)). The times left over at the end are not used:") + "\n" + list(fewer))
+        }
+        if !more.isEmpty {
+            message.append(String(localized: "More images than “\(name)” (\(copied.imageCount)). The images left over at the end keep their times. If they would come too early, they move back:") + "\n" + list(more))
+        }
+        let targetIDs = targets.map(\.id)
+        confirmation = ConfirmationInfo(
+            title: targets.count == 1
+                ? String(localized: "Paste settings into “\(first.name)”?")
+                : String(localized: "Paste settings into \(targets.count) wallpapers?"),
+            message: message.joined(separator: "\n\n"),
+            confirmTitle: fewer.isEmpty && more.isEmpty ? String(localized: "Paste") : String(localized: "Paste Anyway"),
+            action: { [weak self] in self?.paste(copied, into: targetIDs, day: day) })
+    }
+
+    private func paste(_ copied: WallpaperSettings, into ids: [UUID], day: SolarDay?) {
+        perform {
+            // Also if one fails: those before it have changed.
+            defer {
+                reloadProjects()
+                if let active = settings.activeProjectID, ids.contains(active) { requestUpdate(force: true) }
+            }
+            for id in ids {
+                _ = try store.update(id) { $0 = copied.applied(to: $0, day: day) }
+            }
+        }
     }
 
     /// Rebuilds the master shortly after image changes, so it is ready when needed.

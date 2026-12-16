@@ -130,6 +130,9 @@ struct SidebarView: View {
             Button("Export…") { model.exportWithPanel([project.id]) }
                 .disabled(project.entries.isEmpty)
             Divider()
+            Button("Copy Settings") { model.copySettings(of: project.id) }
+                .disabled(!model.canCopySettings([project.id]))
+            pasteButton(selected)
             Button("Reset to Default…") { model.askToReset(project) }
                 .disabled(!model.canReset(project))
             Divider()
@@ -139,8 +142,16 @@ struct SidebarView: View {
             Button("Export \(exportable.count) Wallpapers…") { model.exportWithPanel(exportable.map(\.id)) }
                 .disabled(exportable.isEmpty)
             Divider()
+            pasteButton(selected)
+            Divider()
             Button("Delete \(selected.count) Wallpapers…", role: .destructive) { deleting = selected }
         }
+    }
+
+    private func pasteButton(_ projects: [WallpaperProject]) -> some View {
+        let ids = projects.map(\.id)
+        return Button("Paste Settings…") { model.askToPasteSettings(into: ids) }
+            .disabled(!model.canPasteSettings(into: ids))
     }
 
     private func askToDelete(_ ids: [UUID]) {

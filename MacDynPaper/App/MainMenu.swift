@@ -70,6 +70,9 @@ enum MainMenu {
         menu.addItem(item(String(localized: "Paste"), #selector(NSText.paste(_:)), "v"))
         menu.addItem(item(String(localized: "Delete"), #selector(NSText.delete(_:))))
         menu.addItem(item(String(localized: "Select All"), #selector(NSText.selectAll(_:)), "a"))
+        menu.addItem(.separator())
+        menu.addItem(item(String(localized: "Copy Settings"), #selector(AppDelegate.copySettings(_:)), "c", [.command, .shift]))
+        menu.addItem(item(String(localized: "Paste Settings…"), #selector(AppDelegate.pasteSettings(_:)), "v", [.command, .shift]))
         return menu
     }
 

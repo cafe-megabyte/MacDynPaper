@@ -98,12 +98,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if let id = model.selectedProjectID { model.addImagesWithPanel(to: id) }
     }
 
+    @objc func copySettings(_ sender: Any?) {
+        if let id = model.selectedProjectID { model.copySettings(of: id) }
+    }
+
+    @objc func pasteSettings(_ sender: Any?) {
+        model.askToPasteSettings(into: model.selectedProjectIDs)
+    }
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(addImages(_:)) {
             return model.selectedProjectID != nil
         }
         if menuItem.action == #selector(exportWallpapers(_:)) {
             return !model.exportable(model.selectedProjectIDs).isEmpty
+        }
+        if menuItem.action == #selector(copySettings(_:)) {
+            return model.canCopySettings(model.selectedProjectIDs)
+        }
+        if menuItem.action == #selector(pasteSettings(_:)) {
+            return model.canPasteSettings(into: model.selectedProjectIDs)
         }
         return true
     }

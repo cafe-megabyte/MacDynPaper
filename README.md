@@ -37,6 +37,10 @@ in Madrid in June.
   naturally.
 - **Go back any time.** Right-click a picture or a whole imported wallpaper and choose
   *Reset to Default* to take back your changes.
+- **Reuse your settings.** Right-click a wallpaper and choose *Copy Settings*, then select one or
+  more others and choose *Paste Settings…*: they get the same times and the same choice for
+  light and dark mode. If the number of pictures differs, MacDynPaper warns you and goes as far
+  as it can.
 - **Compare pictures up close.** Click a picture or press Space for a large floating preview.
   It stays in place while you step through the pictures with the arrow keys.
 - **Take it to another Mac.** Drag a wallpaper from the list to the Finder, or choose

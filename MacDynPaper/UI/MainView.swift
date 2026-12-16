@@ -14,7 +14,7 @@ struct MainView: View {
                 ContentUnavailableView {
                     Label("\(selected.count) Wallpapers Selected", systemImage: "photo.stack")
                 } description: {
-                    Text("Right-click or Control-click the selection to export or delete them all at once, or drag it to the Finder.")
+                    Text("Right-click or Control-click the selection to export or delete them all at once, or to paste settings copied from another wallpaper. You can also drag it to the Finder.")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .fileDrop { model.handleDrop($0, on: .newProjects) }

@@ -2101,12 +2101,12 @@
         }
       }
     },
-    "Right-click or Control-click the selection to export or delete them all at once, or drag it to the Finder." : {
+    "Right-click or Control-click the selection to export or delete them all at once, or to paste settings copied from another wallpaper. You can also drag it to the Finder." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klicke mit der rechten Maustaste oder bei gedrückter ctrl-Taste auf die Auswahl, um alle auf einmal zu exportieren oder zu löschen, oder zieh sie in den Finder."
+            "value" : "Klicke mit der rechten Maustaste oder bei gedrückter ctrl-Taste auf die Auswahl, um alle auf einmal zu exportieren oder zu löschen oder um Einstellungen einzusetzen, die du von einem anderen Hintergrundbild kopiert hast. Du kannst sie auch in den Finder ziehen."
           }
         }
       }
@@ -2227,6 +2227,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ ist beschädigt oder wurde mit einer neueren Version von MacDynPaper exportiert."
+          }
+        }
+      }
+    },
+    "Copy Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen kopieren"
+          }
+        }
+      }
+    },
+    "Paste Settings…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen einsetzen …"
+          }
+        }
+      }
+    },
+    "The times of the images and the choice for light and dark mode are taken from “%@” and replace the current ones." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zeiten der Bilder und die Auswahl für den hellen und dunklen Modus werden von „%@“ übernommen und ersetzen die bisherigen."
+          }
+        }
+      }
+    },
+    "Paste settings into “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen in „%@“ einsetzen?"
+          }
+        }
+      }
+    },
+    "Paste settings into %lld wallpapers?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen in %lld Hintergrundbilder einsetzen?"
+          }
+        }
+      }
+    },
+    "Paste Anyway" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trotzdem einsetzen"
+          }
+        }
+      }
+    },
+    "Fewer images than “%@” (%lld). The times left over at the end are not used:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger Bilder als „%1$@“ (%2$lld). Die am Ende übrigen Zeiten entfallen:"
+          }
+        }
+      }
+    },
+    "More images than “%@” (%lld). The images left over at the end keep their times. If they would come too early, they move back:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Bilder als „%1$@“ (%2$lld). Die am Ende übrigen Bilder behalten ihre Zeiten. Kämen sie zu früh, rücken sie nach hinten:"
           }
         }
       }
