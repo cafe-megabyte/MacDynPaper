@@ -722,13 +722,15 @@ macOS' own "Auto" appearance switches at times that often do not match sunrise a
 the Mac's location, like its handling of the wallpapers (§13 R6). MacDynPaper can take over:
 a switch in General, off by default (`AppSettings.appearance`).
 
-- **Times.** Light mode starts at sunrise, dark mode at sunset, at the resolved location
+- **Times.** Light mode starts at sunrise, dark mode half an hour before sunset
+  (`AppearanceSchedule.darkLead`: by then it is too dim for light mode), at the resolved location
   (§11, not macOS' sun model). Sunrise and sunset are the standard ones (geometric altitude
   −0.833°: refraction plus the sun's radius), so they match published times. They are taken
   as the phase `level = −0.833` on the canonical scale (§6.1): on days with a full twilight
   band that is exactly the standard time; in polar day and night the squeezed bands still
   give one switch to light before noon and one to dark after it.
 - **Offsets.** Each switch has its own offset in minutes, relative to the computed time
+  (for dark mode: relative to half an hour before sunset)
   (−180 … +180, steps of 5). General shows today's sunrise and sunset, the resulting switch
   times and the next switch.
 - **Applying.** There is no public API, so the app asks System Events

@@ -84,7 +84,7 @@ public struct AppearanceSettings: Codable, Hashable, Sendable {
     public var enabled: Bool
     /// Minutes after sunrise (negative: before) at which light mode starts.
     public var lightOffset: Int
-    /// Minutes after sunset (negative: before) at which dark mode starts.
+    /// Minutes after the default dark-mode start, half an hour before sunset (negative: earlier).
     public var darkOffset: Int
 
     public init(enabled: Bool = false, lightOffset: Int = 0, darkOffset: Int = 0) {

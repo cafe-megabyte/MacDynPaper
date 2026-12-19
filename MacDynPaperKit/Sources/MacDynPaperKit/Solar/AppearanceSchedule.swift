@@ -2,7 +2,9 @@ import Foundation
 
 /// When to switch the system between light and dark mode (PLAN §15).
 ///
-/// Light mode starts at sunrise, dark mode at sunset, each shifted by a user offset. Sunrise and
+/// Light mode starts at sunrise, dark mode half an hour before sunset (`darkLead`), each shifted
+/// by a user offset: in the last half hour before sunset it is already too dim for light mode.
+/// Sunrise and
 /// sunset are the standard ones (upper limb at the horizon, with refraction: geometric altitude
 /// −0.833°), taken as a phase on the canonical scale (§6.1). Where the day has a full twilight
 /// band that is exactly the standard sunrise and sunset. Where it doesn't (polar day and night),
@@ -24,7 +26,10 @@ public struct AppearanceSchedule: Hashable, Sendable {
     public static let sunrise = SolarPhase(half: .rising, level: horizonLevel)
     public static let sunset = SolarPhase(half: .setting, level: horizonLevel)
 
-    /// Offsets in minutes; positive = later.
+    /// Dark mode starts this many minutes before sunset when the offset is zero.
+    public static let darkLead = 30
+
+    /// Offsets in minutes; positive = later. The dark offset counts from `darkLead` before sunset.
     public var lightOffset: Int
     public var darkOffset: Int
 
@@ -38,7 +43,7 @@ public struct AppearanceSchedule: Hashable, Sendable {
         guard let rise = day.time(for: Self.sunrise), let set = day.time(for: Self.sunset) else { return [] }
         return [
             Transition(date: rise.addingTimeInterval(Double(lightOffset) * 60), mode: .light, base: rise),
-            Transition(date: set.addingTimeInterval(Double(darkOffset) * 60), mode: .dark, base: set),
+            Transition(date: set.addingTimeInterval(Double(darkOffset - Self.darkLead) * 60), mode: .dark, base: set),
         ].sorted { $0.date < $1.date }
     }
 

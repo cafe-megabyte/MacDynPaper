@@ -3,13 +3,16 @@ import Testing
 @testable import MacDynPaperKit
 
 @Suite struct AppearanceScheduleTests {
-    @Test func munichWinterMatchesStandardSunriseAndSunset() throws {
+    @Test func munichWinterSwitchesAtSunriseAndHalfAnHourBeforeSunset() throws {
         let day = SolarDay.containing(utc(2026, 12, 4, 12), at: munich)
         let t = AppearanceSchedule().transitions(on: day)
         try #require(t.count == 2)
         // NOAA for Munich, 4 Dec 2026: sunrise ≈ 07:46 CET, sunset ≈ 16:22 CET.
         #expect(t[0].mode == .light && abs(t[0].date.timeIntervalSince(utc(2026, 12, 4, 6, 46))) < 180)
-        #expect(t[1].mode == .dark && abs(t[1].date.timeIntervalSince(utc(2026, 12, 4, 15, 22))) < 180)
+        #expect(t[1].mode == .dark && abs(t[1].date.timeIntervalSince(utc(2026, 12, 4, 14, 52))) < 180)
+        #expect(t[0].base == t[0].date)
+        #expect(abs(t[1].base.timeIntervalSince(utc(2026, 12, 4, 15, 22))) < 180)
+        #expect(t[1].base.timeIntervalSince(t[1].date) == Double(AppearanceSchedule.darkLead) * 60)
     }
 
     @Test func offsetsShiftTheSwitch() throws {

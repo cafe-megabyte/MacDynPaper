@@ -13,7 +13,7 @@ struct AppearanceView: View {
         let appearance = model.settings.appearance
         Toggle(isOn: binding(\.enabled)) {
             Text("Switch between light and dark mode")
-            Text("Light mode from sunrise, dark mode from sunset, computed for the current location. A change you make in between holds until the next switch.")
+            Text("Light mode from sunrise, dark mode from half an hour before sunset, computed for the current location. A change you make in between holds until the next switch.")
         }
         .onAppear { model.refreshAppearancePermission() }
         // Back from System Settings: pick up a changed permission.
@@ -61,7 +61,7 @@ struct AppearanceView: View {
                     .frame(minWidth: 64, alignment: .trailing)
                 Stepper(value: offset, in: Self.offsetRange, step: Self.offsetStep) { EmptyView() }
                     .labelsHidden()
-                    .help(mode == .light ? Text("Earlier or later than sunrise") : Text("Earlier or later than sunset"))
+                    .help(mode == .light ? Text("Earlier or later than sunrise") : Text("Earlier or later than half an hour before sunset"))
             }
         } label: {
             switch mode {

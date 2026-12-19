@@ -551,12 +551,12 @@
         }
       }
     },
-    "Earlier or later than sunset" : {
+    "Earlier or later than half an hour before sunset" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Früher oder später als Sonnenuntergang"
+            "value" : "Früher oder später als eine halbe Stunde vor Sonnenuntergang"
           }
         }
       }
@@ -761,12 +761,12 @@
         }
       }
     },
-    "Light mode from sunrise, dark mode from sunset, computed for the current location. A change you make in between holds until the next switch." : {
+    "Light mode from sunrise, dark mode from half an hour before sunset, computed for the current location. A change you make in between holds until the next switch." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hell ab Sonnenaufgang, Dunkel ab Sonnenuntergang, berechnet für den aktuellen Standort. Eine Änderung zwischendurch bleibt bis zum nächsten Umschalten bestehen."
+            "value" : "Hell ab Sonnenaufgang, Dunkel ab einer halben Stunde vor Sonnenuntergang, berechnet für den aktuellen Standort. Eine Änderung zwischendurch bleibt bis zum nächsten Umschalten bestehen."
           }
         }
       }
