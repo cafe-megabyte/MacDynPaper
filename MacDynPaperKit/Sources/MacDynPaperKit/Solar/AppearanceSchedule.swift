@@ -18,6 +18,8 @@ public struct AppearanceSchedule: Hashable, Sendable {
         public var mode: Mode
         /// Sunrise or sunset before the offset.
         public var base: Date
+        /// How much later (negative: earlier) the weather makes this switch (PLAN §17).
+        public var weatherShift: TimeInterval = 0
     }
 
     /// Canonical level of sunrise and sunset. Equals the real altitude on days with a full
@@ -32,18 +34,25 @@ public struct AppearanceSchedule: Hashable, Sendable {
     /// Offsets in minutes; positive = later. The dark offset counts from `darkLead` before sunset.
     public var lightOffset: Int
     public var darkOffset: Int
+    /// The weather's darkening (PLAN §17): light mode comes later, dark mode earlier.
+    public var dimming: SkyDimming?
 
-    public init(lightOffset: Int = 0, darkOffset: Int = 0) {
+    public init(lightOffset: Int = 0, darkOffset: Int = 0, dimming: SkyDimming? = nil) {
         self.lightOffset = lightOffset
         self.darkOffset = darkOffset
+        self.dimming = dimming
     }
 
     /// The two transitions of one solar day, in order of time. Empty on unsupported days.
     public func transitions(on day: SolarDay) -> [Transition] {
         guard let rise = day.time(for: Self.sunrise), let set = day.time(for: Self.sunset) else { return [] }
+        let feltRise = dimming.flatMap { day.time(for: Self.sunrise, dimming: $0) } ?? rise
+        let feltSet = dimming.flatMap { day.time(for: Self.sunset, dimming: $0) } ?? set
         return [
-            Transition(date: rise.addingTimeInterval(Double(lightOffset) * 60), mode: .light, base: rise),
-            Transition(date: set.addingTimeInterval(Double(darkOffset - Self.darkLead) * 60), mode: .dark, base: set),
+            Transition(date: feltRise.addingTimeInterval(Double(lightOffset) * 60), mode: .light, base: rise,
+                       weatherShift: feltRise.timeIntervalSince(rise)),
+            Transition(date: feltSet.addingTimeInterval(Double(darkOffset - Self.darkLead) * 60), mode: .dark, base: set,
+                       weatherShift: feltSet.timeIntervalSince(set)),
         ].sorted { $0.date < $1.date }
     }
 

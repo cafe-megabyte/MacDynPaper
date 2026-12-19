@@ -2310,6 +2310,329 @@
           }
         }
       }
+    },
+    "Automatic (nearest stations)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch (nächste Stationen)"
+          }
+        }
+      }
+    },
+    "Because of the weather, today at this time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wegen des Wetters heute zu dieser Zeit."
+          }
+        }
+      }
+    },
+    "clouds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken"
+          }
+        }
+      }
+    },
+    "Clouds %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken %@"
+          }
+        }
+      }
+    },
+    "Clouds from %@, %@ km away, %lld m high" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken von %1$@, %2$@ km entfernt, %3$lld m hoch"
+          }
+        }
+      }
+    },
+    "Clouds low %@, middle %@, high %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken tief %1$@, mittel %2$@, hoch %3$@"
+          }
+        }
+      }
+    },
+    "Data from MET Norway" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten von MET Norway"
+          }
+        }
+      }
+    },
+    "DWD ICON-D2 (2 km, Germany)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DWD ICON-D2 (2 km, Deutschland)"
+          }
+        }
+      }
+    },
+    "DWD ICON-EU (7 km, Europe)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DWD ICON-EU (7 km, Europa)"
+          }
+        }
+      }
+    },
+    "ECMWF IFS (25 km, worldwide)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ECMWF IFS (25 km, weltweit)"
+          }
+        }
+      }
+    },
+    "Loading weather…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter wird geladen …"
+          }
+        }
+      }
+    },
+    "Looking for stations…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stationen werden gesucht …"
+          }
+        }
+      }
+    },
+    "Measurements and forecasts of the Deutscher Wetterdienst, through Bright Sky. Germany only." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messungen und Vorhersagen des Deutschen Wetterdienstes über Bright Sky. Nur für Deutschland."
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell"
+          }
+        }
+      }
+    },
+    "Morning %@, evening %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgens %1$@, abends %2$@"
+          }
+        }
+      }
+    },
+    "Météo-France AROME" : {
+      "shouldTranslate" : false
+    },
+    "No station nearby measures clouds or sunlight." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Station in der Nähe misst Wolken oder Sonnenlicht."
+          }
+        }
+      }
+    },
+    "Now %@ darker than under a clear sky" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt %@ dunkler als bei klarem Himmel"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        }
+      }
+    },
+    "Only stations that measure clouds or sunlight themselves. Automatic also fills gaps from other stations." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Stationen, die Wolken oder Sonnenlicht selbst messen. „Automatisch“ ergänzt fehlende Werte auch von anderen Stationen."
+          }
+        }
+      }
+    },
+    "Source: Deutscher Wetterdienst, via brightsky.dev" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle: Deutscher Wetterdienst, über brightsky.dev"
+          }
+        }
+      }
+    },
+    "Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Station"
+          }
+        }
+      }
+    },
+    "sunlight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenlicht"
+          }
+        }
+      }
+    },
+    "The forecast of the Norwegian Meteorological Institute, worldwide. Without measurements." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorhersage des Norwegischen Meteorologischen Instituts, weltweit. Ohne Messwerte."
+          }
+        }
+      }
+    },
+    "Update Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt aktualisieren"
+          }
+        }
+      }
+    },
+    "Updated %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiert %@"
+          }
+        }
+      }
+    },
+    "Weather" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter"
+          }
+        }
+      }
+    },
+    "weather %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter %@"
+          }
+        }
+      }
+    },
+    "Weather data by Open-Meteo.com" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetterdaten von Open-Meteo.com"
+          }
+        }
+      }
+    },
+    "Weather details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetterdetails"
+          }
+        }
+      }
+    },
+    "Weather models and satellite measurements of the sunlight, through Open-Meteo. Free for non-commercial use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wettermodelle und Satellitenmessungen des Sonnenlichts über Open-Meteo. Kostenlos für nicht-kommerzielle Nutzung."
+          }
+        }
+      }
+    },
+    "Weather unavailable: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter nicht verfügbar: %@"
+          }
+        }
+      }
+    },
+    "With weather, the images and light and dark mode follow how bright it really is around sunrise and sunset: under thick clouds the morning images come later and the evening ones earlier. At midday the weather changes nothing. Applies to all wallpapers and to light and dark mode." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Wetter folgen die Bilder und das Umschalten zwischen Hell und Dunkel der tatsächlichen Helligkeit um Sonnenauf- und -untergang: Unter dichten Wolken kommen die Morgenbilder später und die Abendbilder früher. Mittags ändert das Wetter nichts. Gilt für alle Hintergrundbilder und für Hell und Dunkel."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

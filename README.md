@@ -52,11 +52,17 @@ in Madrid in June.
 - **Light and dark mode.** Choose which picture to show when you set a static appearance.
   Optionally, MacDynPaper switches the Mac between light and dark mode itself, at sunrise
   and half an hour before sunset where you are, each shifted by as many minutes as you like.
+- **Weather.** Under thick clouds it stays dark longer in the morning and gets dark earlier in
+  the evening. Optionally, MacDynPaper moves the pictures and the switch between light and dark
+  mode by the clouds around sunrise and sunset, with data from the Deutscher Wetterdienst
+  (through Bright Sky, with a choice of station), Open-Meteo (with a choice of weather model) or
+  MET Norway. At midday nothing changes.
 - **Invisible.** MacDynPaper runs in the background with no Dock icon and no menu bar item.
   Open it again from the Applications folder or Spotlight when you want to change
   something.
 - **Private.** Your location stays on your Mac. MacDynPaper sends nothing anywhere; only the
-  map and place search in its location settings load data from Apple.
+  map and place search in its location settings load data from Apple. If you turn on the
+  weather, the service you choose gets your location, rounded to about 1 km.
 - **English and German.**
 
 ## Requirements
@@ -88,11 +94,11 @@ which a pre-action of the scheme writes to `Config/BuildNumber.xcconfig`. To kee
 the next build only, set `KEEP_BUILD_NUMBER = YES` in that file. If you add a scheme, give it
 the same build pre-action.
 
-The engine is a Swift package with its own tests:
+The engine is a Swift package with its own tests. Run them with the wrapper, which builds in
+Xcode's DerivedData instead of a `.build` folder in the project:
 
 ```bash
-cd MacDynPaperKit
-swift test
+Scripts/swiftpm.sh test
 ```
 
 ---
@@ -172,13 +178,13 @@ PLAN.md            the full design: data model, phases, HEIC pipeline, measureme
 `mdp` uses the same engine and the app's data. A few useful commands:
 
 ```bash
-cd MacDynPaperKit
-swift run mdp info <wallpaper.heic>   # metadata and sun-path fit
-swift run mdp diagnose     # what macOS shows now and what it should show
-swift run mdp probe        # measure where macOS places the sun
+Scripts/swiftpm.sh run mdp info <wallpaper.heic>   # metadata and sun-path fit
+Scripts/swiftpm.sh run mdp diagnose     # what macOS shows now and what it should show
+Scripts/swiftpm.sh run mdp probe        # measure where macOS places the sun
+Scripts/swiftpm.sh run mdp weather      # how the weather moves sunrise and sunset
 ```
 
-Run `swift run mdp` without arguments for the full list.
+Run `Scripts/swiftpm.sh run mdp` without arguments for the full list.
 
 ### Limitations
 

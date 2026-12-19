@@ -660,7 +660,9 @@ README.md                   overview for GitHub
 docs/images/                README images (app icon, light and dark)
 Config/                     Version.xcconfig, BuildNumber.xcconfig (generated, ignored by git),
                             Signing.xcconfig, Signing.local.xcconfig.example (§4)
-Scripts/                    bump_build_number.sh (build pre-action of the scheme, §4)
+Scripts/                    bump_build_number.sh (build pre-action of the scheme, §4),
+                            swiftpm.sh (swift build/test/run for MacDynPaperKit, built in
+                            DerivedData instead of MacDynPaperKit/.build)
 MacDynPaper.xcodeproj
 MacDynPaper/                app target
     App/                    main.swift, AppDelegate, MainMenu, MainWindowController,
@@ -669,7 +671,9 @@ MacDynPaper/                app target
     Scheduling/             UpdateScheduler
     Appearance/             SystemAppearance (reads and sets light/dark mode, §15)
     Location/               LocationProvider, PlaceSearch
+    Weather/                WeatherService (loads the weather and keeps it current, §17)
     UI/                     MainView, SidebarView, GeneralView, LocationView, ProjectView,
+                            WeatherView (source, station, model, §17),
                             ImageRow, PreviewView (floating preview), SunGlyph,
                             SolarPhase+Text, FileDrop (drop target modifier)
     Resources/              Assets.xcassets, AppIcon.icon, Localizable.xcstrings,
@@ -693,7 +697,10 @@ MacDynPaperKit/             local Swift package
                             WallpaperUpdater (output files and rotation), WallpaperApplier,
                             BundleIcon (light and dark Finder icon, §16)
         Location/           TimeZoneLocation
+        Weather/            SkyDimming (weather → felt sun altitude), WeatherSettings,
+                            WeatherClients (Bright Sky, Open-Meteo, MET Norway, §17)
     Sources/mdp/            debug command (info, import, list, project, apply, current, set,
+                            weather: fetches the weather and shows how it moves the times,
                             fixture, probe: measures where macOS places the sun,
                             probe-file: writes the probe wallpaper for manual tests,
                             diagnose: current wallpaper, its metadata and macOS's schedule
@@ -704,7 +711,8 @@ MacDynPaperKit/             local Swift package
                             patcher, build, store, import, drop scan and extract, current
                             image, written metadata evaluated like macOS),
                             AppearanceTests (light/dark switch times, §15),
-                            BundleTests (export, import, damaged bundles, icon, §16)
+                            BundleTests (export, import, damaged bundles, icon, §16),
+                            WeatherTests (darkening model, parsing of the three services, §17)
     Tests/Fixtures/         SolarSample.heic: 16 desert scenes, 160 × 90, 17 KB, with the sun
                             positions of Apple's Mojave wallpaper (written by `mdp fixture`)
 ```
@@ -809,3 +817,54 @@ Both extensions are sandboxed, as macOS requires, and read only the file they ar
 
 **Testing:** LaunchServices does not offer apps inside temporary folders as the default app, so
 double-clicking finds no app for a build in `/private/tmp`.
+
+## 17. Weather
+
+The sun alone fits a clear sky. Under thick clouds it is still dark at sunrise and gets dark
+early in the evening; at noon it makes no difference which image is due. So the weather moves
+the times around sunrise and sunset, for the wallpaper and for light and dark mode. Off by
+default (`AppSettings.weather`).
+
+- **Felt sun.** The weather gives a factor by which it is darker than under a clear sky
+  (`SkyDimming`):
+  - from radiation, where the clear sky would give at least 50 W/m² (sun above about 5°):
+    clear sky by Haurwitz, factor = clear / measured or forecast, at most 20;
+  - otherwise from the clouds: cover `N = 1 − (1 − low)(1 − 0.7 · middle)(1 − 0.2 · high)`,
+    or the total cover where there are no layers; share of light `1 − 0.75 · N^3.4` (Kasten
+    and Czeplak, at most 4 × darker); fog (or visibility below 2 km) up to × 2, rain up to × 1.5.
+  - Near the horizon the clear sky gets about 2.2 × darker per degree (about 700 lx at sunset,
+    3 lx at −6°). So the factor is a sun lower by `log(factor) / log(2.2)` degrees (at most 4°).
+  - The shift applies in full from −8° to +5° and fades out to +12° and −18°, so the felt
+    altitude stays monotonic and noon in winter and the night are unchanged.
+  - Measurements (station, satellite) win up to 15 minutes after the last one. After that the
+    forecast is used, corrected by its error at the last measurement, which fades with 90
+    minutes. Values between samples are interpolated, radiation over gaps of up to 2 h, clouds
+    up to 7 h.
+- **Times.** `SolarDay.time(for:dimming:)` finds when the felt altitude reaches the phase's
+  altitude. The projection of the wallpaper (`Projector`, `weatherShift` per image) and the
+  light/dark switches (`AppearanceSchedule`, `weatherShift` per switch) use it. Editing stays
+  by the sun alone: the image list shows the time by the sun, and below it, with a cloud, the
+  time the weather gives today. The year preview ignores the weather.
+- **Sources** (`WeatherClients`), chosen in the wallpaper header next to "Sun position in macOS"
+  (global, but where its effect shows), details in a popover:
+  - *Bright Sky* (brightsky.dev, DWD data, Germany): hourly observations of the nearest stations
+    and MOSMIX forecasts, plus the latest 10/30-minute observation. Automatic asks by place, and
+    Bright Sky fills missing values from other stations; a chosen station gives only its own
+    values. The station list shows the nearest observing stations that report clouds or
+    radiation themselves (asked one by one). Attribution: Deutscher Wetterdienst.
+  - *Open-Meteo*: model forecast (hourly cloud layers, visibility, rain; radiation every 15
+    minutes), model selectable (automatic, ICON-D2, ICON-EU, Météo-France, ECMWF), plus satellite
+    radiation of the past hours. The satellite API also returns values for later hours, filled
+    from models: only hours that have ended count. Free for non-commercial use, CC BY 4.0.
+  - *MET Norway* (Locationforecast, CC BY 4.0): cloud layers, fog, rain; forecast only. Asks for
+    a User-Agent that names the app.
+  - Places are sent rounded to 0.01° (about 1 km). One retry on 502/503/504.
+- **Loading** (`WeatherService`): every 15 minutes while the sun is between −20° and +15° (MET
+  Norway: 30), otherwise when it gets there, at the latest after 3 hours; also on wake, on a
+  change of source and after a move of 2 km. Data older than 12 hours is dropped; a failed load
+  keeps the last data until then.
+- **Applying.** New weather moves the light/dark timer. A switch already made is not taken back
+  when the weather moves it into the future again. The wallpaper is rewritten when an image moves
+  by 2 minutes or more (`ProjectionStamp.weatherShifts`).
+- `mdp weather [--source brightsky|openmeteo|met] [--model M] [--station ID] [--stations]`
+  prints the darkening through the day and the moved sunrise and sunset.

@@ -22,6 +22,8 @@ usage: mdp <command> [options]
   probe [--samples N] [--interval MIN]
                                     measure where macOS places the sun (interactive)
   probe-file <out.heic>             write the probe wallpaper (722 numbered images) to test by hand
+  weather [--source brightsky|openmeteo|met] [--model M] [--station DWD-ID] [--stations] [--lat L --lon L]
+                                    fetch the weather and show how it moves sunrise and sunset
   diagnose [--ab]                   report the wallpaper macOS has and the image it should show;
                                     --ab also sets a re-encoded copy for comparison (interactive)
 
@@ -208,6 +210,30 @@ case "probe-file":
 case "diagnose":
     let ab = args.contains("--ab")
     try MainActor.assumeIsolated { try Diagnose.run(store: store, ab: ab) }
+
+case "weather":
+    let sourceName = option("--source") ?? "openmeteo"
+    let source: WeatherSource = switch sourceName {
+    case "brightsky": .brightSky
+    case "openmeteo": .openMeteo
+    case "met": .metNorway
+    default: fail("--source must be brightsky, openmeteo or met")
+    }
+    var weather = WeatherSettings()
+    if let model = option("--model") {
+        guard let m = OpenMeteoModel(rawValue: model) else { fail("unknown Open-Meteo model \(model)") }
+        weather.openMeteoModel = m
+    }
+    if let id = option("--station") {
+        weather.station = WeatherStation(dwdID: id, wmoID: nil, name: id, coordinate: coordinate(), height: 0)
+    }
+    let place = coordinate(), listStations = args.contains("--stations"), when = date, settings = weather
+    let done = DispatchSemaphore(value: 0)
+    Task.detached {
+        await WeatherCommand.run(source: source, settings: settings, coordinate: place, date: when, listStations: listStations)
+        done.signal()
+    }
+    done.wait()
 
 case "fixture":
     guard let path = args.first else { fail("fixture needs an output file") }

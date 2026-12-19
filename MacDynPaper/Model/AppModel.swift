@@ -42,6 +42,7 @@ enum DropTarget {
 final class AppModel {
     @ObservationIgnored let store = ProjectStore()
     @ObservationIgnored let location = LocationProvider()
+    let weather = WeatherService()
     @ObservationIgnored private var scheduler: UpdateScheduler?
 
     private(set) var settings: AppSettings
@@ -105,9 +106,11 @@ final class AppModel {
         location.onFix = { [weak self] coordinate in self?.didReceiveFix(coordinate) }
         if settings.locationMode == .automatic { location.start() }
         scheduler = UpdateScheduler(model: self)
+        weather.onChange = { [weak self] in self?.weatherDidChange() }
         cleanUpOutputs()
         requestUpdate()
         updateAppearance()
+        refreshWeather()
     }
 
     func markLaunched() {
@@ -186,6 +189,7 @@ final class AppModel {
         if mode == .automatic { location.start() } else { location.stop() }
         requestUpdate(force: true)
         updateAppearance()
+        refreshWeather()
     }
 
     func setManualLocation(_ place: Place) {
@@ -195,6 +199,7 @@ final class AppModel {
         location.stop()
         requestUpdate(force: true)
         updateAppearance()
+        refreshWeather()
     }
 
     private func didReceiveFix(_ coordinate: Coordinate) {
@@ -203,6 +208,34 @@ final class AppModel {
         // The projection stamp ignores moves below 25 km, so this only recomputes on real moves.
         requestUpdate()
         updateAppearance()
+        // Reloads only after a move of 2 km or more.
+        refreshWeather()
+    }
+
+    // MARK: - Weather (PLAN §17)
+
+    /// The weather's darkening at the current location, `nil` when off or without data.
+    var dimming: SkyDimming? {
+        weather.dimming(for: settings.weather, at: resolvedLocation?.coordinate)
+    }
+
+    func setWeather(_ value: WeatherSettings) {
+        settings.weather = value
+        saveSettings()
+        refreshWeather(force: true)
+        // Off, or a source without data yet: back to the sun alone at once.
+        weatherDidChange()
+    }
+
+    /// Loads the weather if due (wake, location change), or always with `force`.
+    func refreshWeather(force: Bool = false) {
+        weather.refresh(settings.weather, at: resolvedLocation?.coordinate, force: force)
+    }
+
+    /// New weather: move the light/dark switches and rewrite the wallpaper if its times moved.
+    private func weatherDidChange() {
+        updateAppearance()
+        requestUpdate()
     }
 
     // MARK: - Light and dark mode (PLAN §15)
@@ -243,7 +276,14 @@ final class AppModel {
     /// Today's switches at the current location, with the user's offsets.
     var appearanceTransitions: [AppearanceSchedule.Transition] {
         guard let today else { return [] }
-        return settings.appearance.schedule.transitions(on: today)
+        return appearanceSchedule.transitions(on: today)
+    }
+
+    /// The user's switches, moved by the weather.
+    private var appearanceSchedule: AppearanceSchedule {
+        var schedule = settings.appearance.schedule
+        schedule.dimming = dimming
+        return schedule
     }
 
     /// Applies the mode due now if a switch has passed since the last one applied, and arms the
@@ -258,11 +298,13 @@ final class AppModel {
         }
         let date = Date()
         now = date
-        let schedule = appearance.schedule
+        let schedule = appearanceSchedule
         nextAppearanceSwitch = schedule.next(after: date, coordinate: coordinate)
         scheduler?.scheduleAppearance(at: nextAppearanceSwitch?.date)
 
         guard let due = schedule.current(at: date, coordinate: coordinate), !Self.isSame(due, appliedAppearance) else { return }
+        // The weather moved a switch already made back into the future: keep it, do not switch back.
+        if let next = nextAppearanceSwitch, Self.isSame(next, appliedAppearance) { return }
         appliedAppearance = due
         guard SystemAppearance.current != due.mode else { appearanceError = nil; return }
         Task {
@@ -369,9 +411,13 @@ final class AppModel {
         let date = Date()
         let day = SolarDay.containing(date, at: coordinate)
         let sunModel = settings.macOSSun.model(location: coordinate, locationServicesEnabled: location.servicesEnabled)
+        let dimming = self.dimming
+        let shifts = dimming.flatMap { Projector.project(project, on: day, model: sunModel, dimming: $0) }?
+            .items.map { Int(($0.weatherShift / 60).rounded()) }
         let stamp = ProjectionStamp(solarDayStart: day.start, coordinate: coordinate,
                                     projectID: project.id, revision: project.revision,
-                                    macOSSunCoordinate: MacOSSun.coordinate(at: day.noon, model: sunModel))
+                                    macOSSunCoordinate: MacOSSun.coordinate(at: day.noon, model: sunModel),
+                                    weatherShifts: shifts)
         if !force, let last = settings.lastProjection, Self.matches(last, stamp), currentOutputExists {
             if lastUpdate == nil { lastUpdate = currentOutputDate }
             reapplyCurrent()
@@ -381,7 +427,8 @@ final class AppModel {
         let store = self.store
         let projectCopy = project
         let result = await Task.detached(priority: .utility) {
-            try WallpaperUpdater(store: store).makeOutput(for: projectCopy, at: coordinate, model: sunModel, date: date)
+            try WallpaperUpdater(store: store).makeOutput(for: projectCopy, at: coordinate, model: sunModel, date: date,
+                                                          dimming: dimming)
         }.result
 
         switch result {
@@ -417,6 +464,13 @@ final class AppModel {
             && a.revision == b.revision
             && a.coordinate.distance(to: b.coordinate) < 25
             && Self.near(a.macOSSunCoordinate, b.macOSSunCoordinate)
+            && Self.sameShifts(a.weatherShifts, b.weatherShifts)
+    }
+
+    /// The weather moved no image by 2 minutes or more since the last output.
+    private static func sameShifts(_ a: [Int]?, _ b: [Int]?) -> Bool {
+        guard let a, let b else { return a == nil && b == nil }
+        return a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) < 2 }
     }
 
     /// Both recorded and less than 25 km apart.

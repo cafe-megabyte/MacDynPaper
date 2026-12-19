@@ -54,6 +54,12 @@ public struct SolarDay: Hashable, Sendable {
 
     /// The instant at which an image with `phase` appears today. `nil` on unsupported days.
     public func time(for phase: SolarPhase) -> Date? {
+        time(for: phase, dimming: nil)
+    }
+
+    /// The instant at which an image with `phase` appears today when the weather darkens the
+    /// sky (PLAN §17): the felt altitude, not the real one, reaches the phase's altitude.
+    public func time(for phase: SolarPhase, dimming: SkyDimming?) -> Date? {
         guard let mapper = mapper(for: phase.half) else { return nil }
         let target = mapper.altitude(forLevel: phase.level)
         // Altitude rises monotonically from start to noon and falls from noon to end.
@@ -62,7 +68,8 @@ public struct SolarDay: Hashable, Sendable {
         let rising = phase.half == .rising
         for _ in 0 ..< 48 {
             let mid = Date(timeIntervalSince1970: (lo.timeIntervalSince1970 + hi.timeIntervalSince1970) / 2)
-            let alt = SolarCalculator.position(at: mid, coordinate: coordinate).altitude
+            var alt = SolarCalculator.position(at: mid, coordinate: coordinate).altitude
+            if let dimming { alt = dimming.effectiveAltitude(alt, at: mid) }
             if (alt < target) == rising { lo = mid } else { hi = mid }
             if hi.timeIntervalSince(lo) < 0.5 { break }
         }

@@ -17,6 +17,8 @@ public enum Projector {
         public var time: Date
         /// The real sun at `time` at the day's location.
         public var position: SunPosition
+        /// How much later (negative: earlier) the weather makes this image due (PLAN §17).
+        public var weatherShift: TimeInterval = 0
     }
 
     public struct Result: Sendable {
@@ -47,15 +49,18 @@ public enum Projector {
 
     /// Projects every entry onto `day`. Returns `nil` on unsupported (polar) days. The stored
     /// positions follow macOS' sun `model`; without a location it uses the UTC offset `timeZone`
-    /// has at the day's noon.
+    /// has at the day's noon. With `dimming`, the times follow the weather (PLAN §17).
     public static func project(_ project: WallpaperProject, on day: SolarDay,
-                               model: MacOSSun.Model = .timeZoneMeridian, timeZone: TimeZone = .current) -> Result? {
+                               model: MacOSSun.Model = .timeZoneMeridian, timeZone: TimeZone = .current,
+                               dimming: SkyDimming? = nil) -> Result? {
         guard day.isSupported else { return nil }
         var items: [Item] = []
         var indices: [Int?] = []
         for entry in project.sortedEntries {
-            guard let (time, position) = day.position(for: entry.phase) else { return nil }
-            items.append(Item(entryID: entry.id, time: time, position: position))
+            guard let clear = day.time(for: entry.phase) else { return nil }
+            let time = dimming.flatMap { day.time(for: entry.phase, dimming: $0) } ?? clear
+            let position = SolarCalculator.position(at: time, coordinate: day.coordinate)
+            items.append(Item(entryID: entry.id, time: time, position: position, weatherShift: time.timeIntervalSince(clear)))
             indices.append(entry.masterIndex)
         }
         let order = items.indices.sorted { items[$0].time < items[$1].time }

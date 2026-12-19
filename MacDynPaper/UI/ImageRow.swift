@@ -26,6 +26,9 @@ struct ImageRow: View {
     /// Shows this image in the floating preview.
     let onPreview: () -> Void
 
+    /// The time by the sun alone, without the weather's shift.
+    private var clearTime: Date? { item.map { $0.time.addingTimeInterval(-$0.weatherShift) } }
+
     @State private var isOverThumbnail = false
     @State private var thumbnail: NSImage?
     @State private var editingTime = false
@@ -156,18 +159,32 @@ struct ImageRow: View {
         }
     }
 
-    // "today at HH:mm", editable (PLAN §6.4)
+    // "today at HH:mm", editable (PLAN §6.4). Shows the time by the sun; the weather's shift
+    // (PLAN §17) goes below it.
     private var timeButton: some View {
         Button {
-            pickedTime = item?.time.roundedToMinute ?? Date()
+            pickedTime = clearTime?.roundedToMinute ?? Date()
             editingTime = true
         } label: {
-            HStack(spacing: 3) {
-                Text(item.map { $0.time.roundedToMinute.formatted(date: .omitted, time: .shortened) } ?? "—")
-                    .monospacedDigit()
-                    .font(.title3)
-                if let day, let item {
-                    offsetMarker(day.dayOffset(of: item.time.roundedToMinute), day: day)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 3) {
+                    Text(clearTime.map { $0.roundedToMinute.formatted(date: .omitted, time: .shortened) } ?? "—")
+                        .monospacedDigit()
+                        .font(.title3)
+                    if let day, let clearTime {
+                        offsetMarker(day.dayOffset(of: clearTime.roundedToMinute), day: day)
+                    }
+                }
+                if let item, abs(item.weatherShift) >= 60 {
+                    Label {
+                        Text(verbatim: item.time.roundedToMinute.formatted(date: .omitted, time: .shortened))
+                            .monospacedDigit()
+                    } icon: {
+                        Image(systemName: "cloud")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(Text("Because of the weather, today at this time."))
                 }
             }
             .frame(width: 84, alignment: .leading)

@@ -67,12 +67,18 @@ struct AppearanceView: View {
             switch mode {
             case .light:
                 Text("Light mode from \(time(transition?.date))")
-                Text("Sunrise today: \(time(transition?.base))")
+                Text(verbatim: String(localized: "Sunrise today: \(time(transition?.base))") + weatherText(transition))
             case .dark:
                 Text("Dark mode from \(time(transition?.date))")
-                Text("Sunset today: \(time(transition?.base))")
+                Text(verbatim: String(localized: "Sunset today: \(time(transition?.base))") + weatherText(transition))
             }
         }
+    }
+
+    /// ", weather +14 min" when the weather moves the switch (PLAN §17).
+    private func weatherText(_ transition: AppearanceSchedule.Transition?) -> String {
+        guard let shift = transition?.weatherShift, abs(shift) >= 60 else { return "" }
+        return ", " + String(localized: "weather \(WeatherText.minutes(shift))")
     }
 
     private func notice(_ text: Text, button: Text?, action: @escaping () -> Void) -> some View {

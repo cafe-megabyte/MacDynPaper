@@ -15,7 +15,7 @@ final class UpdateScheduler {
         let center = NotificationCenter.default
 
         // Wake, clock and time-zone changes: catch up if the solar day changed.
-        observe(workspace, NSWorkspace.didWakeNotification) { $0.requestUpdate(); $0.updateAppearance() }
+        observe(workspace, NSWorkspace.didWakeNotification) { $0.requestUpdate(); $0.updateAppearance(); $0.refreshWeather() }
         observe(center, .NSSystemClockDidChange) { $0.requestUpdate(); $0.updateAppearance() }
         observe(center, .NSSystemTimeZoneDidChange) { $0.requestUpdate(); $0.updateAppearance() }
         // Light/dark changed by anyone, including macOS' own "Auto": refresh the status shown.

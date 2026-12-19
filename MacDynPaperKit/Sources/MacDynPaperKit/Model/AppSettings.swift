@@ -30,14 +30,17 @@ public struct ProjectionStamp: Codable, Hashable, Sendable {
     /// equator on the meridian of the UTC offset. `nil` if unknown: such a stamp never matches,
     /// so the output is recomputed.
     public var macOSSunCoordinate: Coordinate?
+    /// Per image, in time order: minutes the weather moved it (PLAN §17); `nil` without weather.
+    public var weatherShifts: [Int]?
 
     public init(solarDayStart: Date, coordinate: Coordinate, projectID: UUID, revision: Int,
-                macOSSunCoordinate: Coordinate? = nil) {
+                macOSSunCoordinate: Coordinate? = nil, weatherShifts: [Int]? = nil) {
         self.solarDayStart = solarDayStart
         self.coordinate = coordinate
         self.projectID = projectID
         self.revision = revision
         self.macOSSunCoordinate = macOSSunCoordinate
+        self.weatherShifts = weatherShifts
     }
 }
 
@@ -67,6 +70,12 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var appearance: AppearanceSettings {
         get { appearanceStored ?? AppearanceSettings() }
         set { appearanceStored = newValue }
+    }
+    /// Weather correction (PLAN §17); `nil` (not stored) means off.
+    public var weatherStored: WeatherSettings?
+    public var weather: WeatherSettings {
+        get { weatherStored ?? WeatherSettings() }
+        set { weatherStored = newValue }
     }
     /// `false` until the app has run once (first-run flow).
     public var hasLaunchedBefore: Bool

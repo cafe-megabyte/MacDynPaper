@@ -29,13 +29,13 @@ public struct WallpaperUpdater: Sendable {
     }
 
     /// Writes a new output file for `project` on the solar day containing `date`, for macOS' sun
-    /// `model`. The caller applies it and then calls ``cleanOutputs(keeping:)``.
+    /// `model`, with the times moved by the weather's `dimming` (PLAN §17). The caller applies it and then calls ``cleanOutputs(keeping:)``.
     public func makeOutput(for project: WallpaperProject, at coordinate: Coordinate, model: MacOSSun.Model,
-                           date: Date = Date()) throws -> Output {
+                           date: Date = Date(), dimming: SkyDimming? = nil) throws -> Output {
         guard project.isActivatable else { throw UpdateError.tooFewImages }
         guard project.masterIsCurrent else { throw UpdateError.notBuilt }
         let day = SolarDay.containing(date, at: coordinate)
-        guard let projection = Projector.project(project, on: day, model: model), let base64 = projection.solarBase64 else {
+        guard let projection = Projector.project(project, on: day, model: model, dimming: dimming), let base64 = projection.solarBase64 else {
             throw day.isSupported ? UpdateError.notBuilt : UpdateError.unsupportedDay
         }
 

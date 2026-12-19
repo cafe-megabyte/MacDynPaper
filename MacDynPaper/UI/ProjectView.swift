@@ -52,7 +52,9 @@ struct ProjectView: View {
                 // Re-evaluated every 30 s so the "now" marker follows the sun.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     let day = model.solarDay(containing: previewDay.map(model.date(ofDay:)) ?? context.date)
-                    let projection = day.flatMap { Projector.project(project, on: $0, model: model.macOSSunModel ?? .timeZoneMeridian) }
+                    // Today with the weather's shift (PLAN §17), other days by the sun alone.
+                    let projection = day.flatMap { Projector.project(project, on: $0, model: model.macOSSunModel ?? .timeZoneMeridian,
+                                                                     dimming: previewDay == nil ? model.dimming : nil) }
                     let showsOriginal = project.entries.contains { $0.original != nil }
                     let originals = showsOriginal ? projection.map { OriginalTiming.moments(for: project.entries, on: $0.day, model: model.macOSSunModel ?? .timeZoneMeridian) } ?? [:] : [:]
                     let currentID = previewDay == nil ? projection?.currentEntryID(at: context.date) : nil
@@ -186,7 +188,10 @@ struct ProjectView: View {
     private func header(_ project: WallpaperProject) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             headerRow(project)
-            if !project.entries.isEmpty { sunSwitch }
+            if !project.entries.isEmpty {
+                sunSwitch
+                WeatherSwitch()
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
