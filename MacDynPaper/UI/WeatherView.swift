@@ -73,10 +73,12 @@ struct WeatherDetails: View {
         let weather = model.settings.weather
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: WeatherText.name(weather.source)).font(.headline)
-            Text(WeatherText.description(weather.source))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if let description = WeatherText.description(weather.source) {
+                Text(description)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             switch weather.source {
             case .brightSky: stationPicker(weather)
@@ -204,9 +206,9 @@ enum WeatherText {
         }
     }
 
-    static func description(_ source: WeatherSource) -> LocalizedStringKey {
+    static func description(_ source: WeatherSource) -> LocalizedStringKey? {
         switch source {
-        case .off: ""
+        case .off: nil
         case .brightSky: "Measurements and forecasts of the Deutscher Wetterdienst, through Bright Sky. Germany only."
         case .openMeteo: "Weather models and satellite measurements of the sunlight, through Open-Meteo. Free for non-commercial use."
         case .metNorway: "The forecast of the Norwegian Meteorological Institute, worldwide. Without measurements."

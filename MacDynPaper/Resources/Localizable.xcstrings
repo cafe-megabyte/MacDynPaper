@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "“%@” already exists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ gibt es schon"
+          }
+        }
+      }
+    },
+    "“%@” cannot be read as an image." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kann nicht als Bild gelesen werden."
+          }
+        }
+      }
+    },
+    "“%@” is a dynamic wallpaper" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist ein dynamisches Hintergrundbild"
+          }
+        }
+      }
+    },
+    "“%@” is damaged or was exported by a newer version of MacDynPaper." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist beschädigt oder wurde mit einer neueren Version von MacDynPaper exportiert."
+          }
+        }
+      }
+    },
     "%@ Copy" : {
       "localizations" : {
         "de" : {
@@ -21,48 +61,26 @@
         }
       }
     },
-    "%lld Wallpapers Selected" : {
+    "%lld images" : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Wallpaper Selected"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Wallpapers Selected"
-                }
-              }
-            }
-          }
-        },
         "de" : {
           "variations" : {
             "plural" : {
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Hintergrundbild ausgewählt"
+                  "value" : "%lld Bild"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Hintergrundbilder ausgewählt"
+                  "value" : "%lld Bilder"
                 }
               }
             }
           }
-        }
-      }
-    },
-    "%lld images" : {
-      "localizations" : {
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -80,20 +98,42 @@
               }
             }
           }
-        },
+        }
+      }
+    },
+    "%lld Wallpapers Selected" : {
+      "localizations" : {
         "de" : {
           "variations" : {
             "plural" : {
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Bild"
+                  "value" : "%lld Hintergrundbild ausgewählt"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Bilder"
+                  "value" : "%lld Hintergrundbilder ausgewählt"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wallpaper Selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wallpapers Selected"
                 }
               }
             }
@@ -151,6 +191,16 @@
         }
       }
     },
+    "Add at least two images, or drop them here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge mindestens zwei Bilder hinzu oder ziehe sie hierher."
+          }
+        }
+      }
+    },
     "Add Images" : {
       "localizations" : {
         "de" : {
@@ -171,6 +221,16 @@
         }
       }
     },
+    "Add its %lld images to “%@” as single images? Each keeps its time of day from the file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine %lld Bilder als Einzelbilder zu „%@“ hinzufügen? Jedes behält seine Tageszeit aus der Datei."
+          }
+        }
+      }
+    },
     "Add Wallpaper" : {
       "localizations" : {
         "de" : {
@@ -181,22 +241,12 @@
         }
       }
     },
-    "Add at least two images, or drop them here." : {
+    "and %lld more" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füge mindestens zwei Bilder hinzu oder ziehe sie hierher."
-          }
-        }
-      }
-    },
-    "Add its %lld images to “%@” as single images? Each keeps its time of day from the file." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seine %lld Bilder als Einzelbilder zu „%@“ hinzufügen? Jedes behält seine Tageszeit aus der Datei."
+            "value" : "und %lld weitere"
           }
         }
       }
@@ -251,12 +301,32 @@
         }
       }
     },
+    "Automatic (nearest stations)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch (nächste Stationen)"
+          }
+        }
+      }
+    },
     "Back to Today" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zurück zu heute"
+          }
+        }
+      }
+    },
+    "Because of the weather, today at this time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wegen des Wetters heute zu dieser Zeit."
           }
         }
       }
@@ -321,12 +391,52 @@
         }
       }
     },
-    "Choose Manually" : {
+    "Choose a dynamic wallpaper (.heic) or an exported wallpaper (.dynpaper) to import." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manuell wählen"
+            "value" : "Wähle ein dynamisches Hintergrundbild (.heic) oder ein exportiertes Hintergrundbild (.dynpaper) zum Importieren."
+          }
+        }
+      }
+    },
+    "Choose a folder for the %lld wallpapers." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wähle einen Ordner für das %lld Hintergrundbild."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wähle einen Ordner für die %lld Hintergrundbilder."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a folder for the %lld wallpaper."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a folder for the %lld wallpapers."
+                }
+              }
+            }
           }
         }
       }
@@ -337,6 +447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle Bilder zum Hinzufügen."
+          }
+        }
+      }
+    },
+    "Choose Manually" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manuell wählen"
           }
         }
       }
@@ -371,12 +491,62 @@
         }
       }
     },
+    "clouds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken"
+          }
+        }
+      }
+    },
+    "Clouds %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken %@"
+          }
+        }
+      }
+    },
+    "Clouds from %@, %@ km away, %lld m high" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken von %1$@, %2$@ km entfernt, %3$lld m hoch"
+          }
+        }
+      }
+    },
+    "Clouds low %@, middle %@, high %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolken tief %1$@, mittel %2$@, hoch %3$@"
+          }
+        }
+      }
+    },
     "Copy" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopieren"
+          }
+        }
+      }
+    },
+    "Copy Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen kopieren"
           }
         }
       }
@@ -397,6 +567,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktueller Ort"
+          }
+        }
+      }
+    },
+    "currently with location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "derzeit mit Standort"
+          }
+        }
+      }
+    },
+    "currently without location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "derzeit ohne Standort"
           }
         }
       }
@@ -451,6 +641,16 @@
         }
       }
     },
+    "Data from MET Norway" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten von MET Norway"
+          }
+        }
+      }
+    },
     "Day" : {
       "localizations" : {
         "de" : {
@@ -467,6 +667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "Delete “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ löschen?"
           }
         }
       }
@@ -491,16 +701,6 @@
         }
       }
     },
-    "Delete “%@”?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ löschen?"
-          }
-        }
-      }
-    },
     "Delete…" : {
       "localizations" : {
         "de" : {
@@ -517,6 +717,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Duplizieren"
+          }
+        }
+      }
+    },
+    "DWD ICON-D2 (2 km, Germany)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DWD ICON-D2 (2 km, Deutschland)"
+          }
+        }
+      }
+    },
+    "DWD ICON-EU (7 km, Europe)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DWD ICON-EU (7 km, Europa)"
           }
         }
       }
@@ -541,6 +761,16 @@
         }
       }
     },
+    "Earlier or later than half an hour before sunset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früher oder später als eine halbe Stunde vor Sonnenuntergang"
+          }
+        }
+      }
+    },
     "Earlier or later than sunrise" : {
       "localizations" : {
         "de" : {
@@ -551,12 +781,12 @@
         }
       }
     },
-    "Earlier or later than half an hour before sunset" : {
+    "ECMWF IFS (25 km, worldwide)" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Früher oder später als eine halbe Stunde vor Sonnenuntergang"
+            "value" : "ECMWF IFS (25 km, weltweit)"
           }
         }
       }
@@ -581,12 +811,92 @@
         }
       }
     },
+    "Export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren"
+          }
+        }
+      }
+    },
+    "Export %lld Wallpapers…" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hintergrundbild exportieren …"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hintergrundbilder exportieren …"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Export %lld Wallpaper…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Export %lld Wallpapers…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Export Failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Export…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren …"
+          }
+        }
+      }
+    },
     "Favorite" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favorit"
+          }
+        }
+      }
+    },
+    "Fewer images than “%@” (%lld). The times left over at the end are not used:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger Bilder als „%1$@“ (%2$lld). Die am Ende übrigen Zeiten entfallen:"
           }
         }
       }
@@ -781,6 +1091,16 @@
         }
       }
     },
+    "Loading weather…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter wird geladen …"
+          }
+        }
+      }
+    },
     "Location" : {
       "localizations" : {
         "de" : {
@@ -811,12 +1131,42 @@
         }
       }
     },
+    "Looking for stations…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stationen werden gesucht …"
+          }
+        }
+      }
+    },
     "MacDynPaper may not switch the appearance. Allow it to control System Events under Privacy & Security › Automation." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MacDynPaper darf das Erscheinungsbild nicht umschalten. Erlaube unter „Datenschutz & Sicherheit › Automation“ die Steuerung von „System Events“."
+          }
+        }
+      }
+    },
+    "macOS asks you to approve the login item." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS bittet dich, das Anmeldeobjekt zu erlauben."
+          }
+        }
+      }
+    },
+    "macOS computes the sun at this Mac's location if it knows it, otherwise without the location. With a dynamic wallpaper, System Settings › Wallpaper then says “based on your location”. If the images change at the wrong times, try the other setting. Applies to all wallpapers." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS berechnet die Sonne am Standort dieses Macs, wenn es ihn kennt, sonst ohne Standort. Bei einem dynamischen Hintergrundbild steht dann in den Systemeinstellungen › Hintergrundbild „abhängig von deinem Standort“. Wechseln die Bilder zur falschen Zeit, probiere die andere Einstellung. Gilt für alle Hintergrundbilder."
           }
         }
       }
@@ -841,6 +1191,19 @@
         }
       }
     },
+    "Measurements and forecasts of the Deutscher Wetterdienst, through Bright Sky. Germany only." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messungen und Vorhersagen des Deutschen Wetterdienstes über Bright Sky. Nur für Deutschland."
+          }
+        }
+      }
+    },
+    "Météo-France AROME" : {
+      "shouldTranslate" : false
+    },
     "Minimize" : {
       "localizations" : {
         "de" : {
@@ -857,6 +1220,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modus"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell"
+          }
+        }
+      }
+    },
+    "More images than “%@” (%lld). The images left over at the end keep their times. If they would come too early, they move back:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Bilder als „%1$@“ (%2$lld). Die am Ende übrigen Bilder behalten ihre Zeiten. Kämen sie zu früh, rücken sie nach hinten:"
+          }
+        }
+      }
+    },
+    "Morning %@, evening %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgens %1$@, abends %2$@"
           }
         }
       }
@@ -951,6 +1344,16 @@
         }
       }
     },
+    "No active wallpaper" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein aktives Hintergrundbild"
+          }
+        }
+      }
+    },
     "No Image Selected" : {
       "localizations" : {
         "de" : {
@@ -981,16 +1384,6 @@
         }
       }
     },
-    "No active wallpaper" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein aktives Hintergrundbild"
-          }
-        }
-      }
-    },
     "No location available" : {
       "localizations" : {
         "de" : {
@@ -1011,6 +1404,16 @@
         }
       }
     },
+    "No station nearby measures clouds or sunlight." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Station in der Nähe misst Wolken oder Sonnenlicht."
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "de" : {
@@ -1027,6 +1430,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jetzt"
+          }
+        }
+      }
+    },
+    "Now %@ darker than under a clear sky" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt %@ dunkler als bei klarem Himmel"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
           }
         }
       }
@@ -1061,12 +1484,42 @@
         }
       }
     },
+    "Only stations that measure clouds or sunlight themselves. Automatic also fills gaps from other stations." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Stationen, die Wolken oder Sonnenlicht selbst messen. „Automatisch“ ergänzt fehlende Werte auch von anderen Stationen."
+          }
+        }
+      }
+    },
     "Open Appearance Settings" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erscheinungsbild öffnen"
+          }
+        }
+      }
+    },
+    "Open at login" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Anmelden öffnen"
+          }
+        }
+      }
+    },
+    "Open at Login" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Anmelden öffnen"
           }
         }
       }
@@ -1087,26 +1540,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Systemeinstellungen öffnen"
-          }
-        }
-      }
-    },
-    "Open at Login" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim Anmelden öffnen"
-          }
-        }
-      }
-    },
-    "Open at login" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim Anmelden öffnen"
           }
         }
       }
@@ -1157,6 +1590,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einsetzen"
+          }
+        }
+      }
+    },
+    "Paste Anyway" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trotzdem einsetzen"
+          }
+        }
+      }
+    },
+    "Paste settings into “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen in „%@“ einsetzen?"
+          }
+        }
+      }
+    },
+    "Paste settings into %lld wallpapers?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen in %lld Hintergrundbilder einsetzen?"
+          }
+        }
+      }
+    },
+    "Paste Settings…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen einsetzen …"
           }
         }
       }
@@ -1291,6 +1764,16 @@
         }
       }
     },
+    "Reset “%@” to its default?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auf den Standard zurücksetzen?"
+          }
+        }
+      }
+    },
     "Reset to Default" : {
       "localizations" : {
         "de" : {
@@ -1311,22 +1794,22 @@
         }
       }
     },
-    "Reset “%@” to its default?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ auf den Standard zurücksetzen?"
-          }
-        }
-      }
-    },
     "Resume" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fortsetzen"
+          }
+        }
+      }
+    },
+    "Right-click or Control-click the selection to export or delete them all at once, or to paste settings copied from another wallpaper. You can also drag it to the Finder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke mit der rechten Maustaste oder bei gedrückter ctrl-Taste auf die Auswahl, um alle auf einmal zu exportieren oder zu löschen oder um Einstellungen einzusetzen, die du von einem anderen Hintergrundbild kopiert hast. Du kannst sie auch in den Finder ziehen."
           }
         }
       }
@@ -1481,6 +1964,16 @@
         }
       }
     },
+    "Source: Deutscher Wetterdienst, via brightsky.dev" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle: Deutscher Wetterdienst, über brightsky.dev"
+          }
+        }
+      }
+    },
     "Startup" : {
       "localizations" : {
         "de" : {
@@ -1497,6 +1990,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zustand"
+          }
+        }
+      }
+    },
+    "Station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Station"
           }
         }
       }
@@ -1561,6 +2064,16 @@
         }
       }
     },
+    "sunlight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenlicht"
+          }
+        }
+      }
+    },
     "Sunrise today: %@" : {
       "localizations" : {
         "de" : {
@@ -1613,24 +2126,6 @@
     },
     "The dropped items include %lld dynamic wallpapers. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper." : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The dropped items include a dynamic wallpaper. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The dropped items include %lld dynamic wallpapers. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper."
-                }
-              }
-            }
-          }
-        },
         "de" : {
           "variations" : {
             "plural" : {
@@ -1648,11 +2143,47 @@
               }
             }
           }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The dropped items include a dynamic wallpaper. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The dropped items include %lld dynamic wallpapers. Only single images can be added here. Drag dynamic wallpapers into the wallpaper list on the left to import each as its own wallpaper."
+                }
+              }
+            }
+          }
         }
       }
     },
     "The dropped items include %lld single images. The wallpaper list takes finished dynamic wallpapers; each becomes its own wallpaper. Drag single images into an open wallpaper on the right." : {
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unter den abgelegten Objekten ist ein Einzelbild. In die Liste der Hintergrundbilder gehören fertige dynamische Hintergrundbilder; jedes wird ein eigenes Hintergrundbild. Einzelbilder ziehst du rechts in ein geöffnetes Hintergrundbild."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unter den abgelegten Objekten sind %lld Einzelbilder. In die Liste der Hintergrundbilder gehören fertige dynamische Hintergrundbilder; jedes wird ein eigenes Hintergrundbild. Einzelbilder ziehst du rechts in ein geöffnetes Hintergrundbild."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1670,23 +2201,15 @@
               }
             }
           }
-        },
+        }
+      }
+    },
+    "The forecast of the Norwegian Meteorological Institute, worldwide. Without measurements." : {
+      "localizations" : {
         "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Unter den abgelegten Objekten ist ein Einzelbild. In die Liste der Hintergrundbilder gehören fertige dynamische Hintergrundbilder; jedes wird ein eigenes Hintergrundbild. Einzelbilder ziehst du rechts in ein geöffnetes Hintergrundbild."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Unter den abgelegten Objekten sind %lld Einzelbilder. In die Liste der Hintergrundbilder gehören fertige dynamische Hintergrundbilder; jedes wird ein eigenes Hintergrundbild. Einzelbilder ziehst du rechts in ein geöffnetes Hintergrundbild."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorhersage des Norwegischen Meteorologischen Instituts, weltweit. Ohne Messwerte."
           }
         }
       }
@@ -1757,6 +2280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Zeit wandert danach mit den Jahreszeiten."
+          }
+        }
+      }
+    },
+    "The times of the images and the choice for light and dark mode are taken from “%@” and replace the current ones." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zeiten der Bilder und die Auswahl für den hellen und dunklen Modus werden von „%@“ übernommen und ersetzen die bisherigen."
           }
         }
       }
@@ -1931,6 +2464,26 @@
         }
       }
     },
+    "Update Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt aktualisieren"
+          }
+        }
+      }
+    },
+    "Updated %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiert %@"
+          }
+        }
+      }
+    },
     "Use for Dark Mode" : {
       "localizations" : {
         "de" : {
@@ -1957,609 +2510,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hintergrundbilder"
-          }
-        }
-      }
-    },
-    "Window" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster"
-          }
-        }
-      }
-    },
-    "With location" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Standort"
-          }
-        }
-      }
-    },
-    "Without location" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ohne Standort"
-          }
-        }
-      }
-    },
-    "Would be on the desktop right now if this wallpaper were active." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wäre gerade das Schreibtischbild, wenn dieses Hintergrundbild aktiv wäre."
-          }
-        }
-      }
-    },
-    "Zoom" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoomen"
-          }
-        }
-      }
-    },
-    "and %lld more" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "und %lld weitere"
-          }
-        }
-      }
-    },
-    "currently with location" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "derzeit mit Standort"
-          }
-        }
-      }
-    },
-    "currently without location" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "derzeit ohne Standort"
-          }
-        }
-      }
-    },
-    "macOS asks you to approve the login item." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS bittet dich, das Anmeldeobjekt zu erlauben."
-          }
-        }
-      }
-    },
-    "macOS computes the sun at this Mac's location if it knows it, otherwise without the location. With a dynamic wallpaper, System Settings › Wallpaper then says “based on your location”. If the images change at the wrong times, try the other setting. Applies to all wallpapers." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS berechnet die Sonne am Standort dieses Macs, wenn es ihn kennt, sonst ohne Standort. Bei einem dynamischen Hintergrundbild steht dann in den Systemeinstellungen › Hintergrundbild „abhängig von deinem Standort“. Wechseln die Bilder zur falschen Zeit, probiere die andere Einstellung. Gilt für alle Hintergrundbilder."
-          }
-        }
-      }
-    },
-    "“%@” already exists" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ gibt es schon"
-          }
-        }
-      }
-    },
-    "“%@” cannot be read as an image." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ kann nicht als Bild gelesen werden."
-          }
-        }
-      }
-    },
-    "“%@” is a dynamic wallpaper" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ ist ein dynamisches Hintergrundbild"
-          }
-        }
-      }
-    },
-    "Choose a dynamic wallpaper (.heic) or an exported wallpaper (.dynpaper) to import." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle ein dynamisches Hintergrundbild (.heic) oder ein exportiertes Hintergrundbild (.dynpaper) zum Importieren."
-          }
-        }
-      }
-    },
-    "Right-click or Control-click the selection to export or delete them all at once, or to paste settings copied from another wallpaper. You can also drag it to the Finder." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klicke mit der rechten Maustaste oder bei gedrückter ctrl-Taste auf die Auswahl, um alle auf einmal zu exportieren oder zu löschen oder um Einstellungen einzusetzen, die du von einem anderen Hintergrundbild kopiert hast. Du kannst sie auch in den Finder ziehen."
-          }
-        }
-      }
-    },
-    "Export" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportieren"
-          }
-        }
-      }
-    },
-    "Export…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportieren …"
-          }
-        }
-      }
-    },
-    "Export Failed" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export fehlgeschlagen"
-          }
-        }
-      }
-    },
-    "Export %lld Wallpapers…" : {
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Hintergrundbild exportieren …"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Hintergrundbilder exportieren …"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Export %lld Wallpaper…"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Export %lld Wallpapers…"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Choose a folder for the %lld wallpapers." : {
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Wähle einen Ordner für das %lld Hintergrundbild."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Wähle einen Ordner für die %lld Hintergrundbilder."
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Choose a folder for the %lld wallpaper."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Choose a folder for the %lld wallpapers."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "“%@” is damaged or was exported by a newer version of MacDynPaper." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ ist beschädigt oder wurde mit einer neueren Version von MacDynPaper exportiert."
-          }
-        }
-      }
-    },
-    "Copy Settings" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einstellungen kopieren"
-          }
-        }
-      }
-    },
-    "Paste Settings…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einstellungen einsetzen …"
-          }
-        }
-      }
-    },
-    "The times of the images and the choice for light and dark mode are taken from “%@” and replace the current ones." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Zeiten der Bilder und die Auswahl für den hellen und dunklen Modus werden von „%@“ übernommen und ersetzen die bisherigen."
-          }
-        }
-      }
-    },
-    "Paste settings into “%@”?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einstellungen in „%@“ einsetzen?"
-          }
-        }
-      }
-    },
-    "Paste settings into %lld wallpapers?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einstellungen in %lld Hintergrundbilder einsetzen?"
-          }
-        }
-      }
-    },
-    "Paste Anyway" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trotzdem einsetzen"
-          }
-        }
-      }
-    },
-    "Fewer images than “%@” (%lld). The times left over at the end are not used:" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weniger Bilder als „%1$@“ (%2$lld). Die am Ende übrigen Zeiten entfallen:"
-          }
-        }
-      }
-    },
-    "More images than “%@” (%lld). The images left over at the end keep their times. If they would come too early, they move back:" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mehr Bilder als „%1$@“ (%2$lld). Die am Ende übrigen Bilder behalten ihre Zeiten. Kämen sie zu früh, rücken sie nach hinten:"
-          }
-        }
-      }
-    },
-    "Automatic (nearest stations)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch (nächste Stationen)"
-          }
-        }
-      }
-    },
-    "Because of the weather, today at this time." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wegen des Wetters heute zu dieser Zeit."
-          }
-        }
-      }
-    },
-    "clouds" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wolken"
-          }
-        }
-      }
-    },
-    "Clouds %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wolken %@"
-          }
-        }
-      }
-    },
-    "Clouds from %@, %@ km away, %lld m high" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wolken von %1$@, %2$@ km entfernt, %3$lld m hoch"
-          }
-        }
-      }
-    },
-    "Clouds low %@, middle %@, high %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wolken tief %1$@, mittel %2$@, hoch %3$@"
-          }
-        }
-      }
-    },
-    "Data from MET Norway" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daten von MET Norway"
-          }
-        }
-      }
-    },
-    "DWD ICON-D2 (2 km, Germany)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DWD ICON-D2 (2 km, Deutschland)"
-          }
-        }
-      }
-    },
-    "DWD ICON-EU (7 km, Europe)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DWD ICON-EU (7 km, Europa)"
-          }
-        }
-      }
-    },
-    "ECMWF IFS (25 km, worldwide)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ECMWF IFS (25 km, weltweit)"
-          }
-        }
-      }
-    },
-    "Loading weather…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wetter wird geladen …"
-          }
-        }
-      }
-    },
-    "Looking for stations…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stationen werden gesucht …"
-          }
-        }
-      }
-    },
-    "Measurements and forecasts of the Deutscher Wetterdienst, through Bright Sky. Germany only." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Messungen und Vorhersagen des Deutschen Wetterdienstes über Bright Sky. Nur für Deutschland."
-          }
-        }
-      }
-    },
-    "Model" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modell"
-          }
-        }
-      }
-    },
-    "Morning %@, evening %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Morgens %1$@, abends %2$@"
-          }
-        }
-      }
-    },
-    "Météo-France AROME" : {
-      "shouldTranslate" : false
-    },
-    "No station nearby measures clouds or sunlight." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Station in der Nähe misst Wolken oder Sonnenlicht."
-          }
-        }
-      }
-    },
-    "Now %@ darker than under a clear sky" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jetzt %@ dunkler als bei klarem Himmel"
-          }
-        }
-      }
-    },
-    "Off" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus"
-          }
-        }
-      }
-    },
-    "Only stations that measure clouds or sunlight themselves. Automatic also fills gaps from other stations." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur Stationen, die Wolken oder Sonnenlicht selbst messen. „Automatisch“ ergänzt fehlende Werte auch von anderen Stationen."
-          }
-        }
-      }
-    },
-    "Source: Deutscher Wetterdienst, via brightsky.dev" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quelle: Deutscher Wetterdienst, über brightsky.dev"
-          }
-        }
-      }
-    },
-    "Station" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Station"
-          }
-        }
-      }
-    },
-    "sunlight" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sonnenlicht"
-          }
-        }
-      }
-    },
-    "The forecast of the Norwegian Meteorological Institute, worldwide. Without measurements." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Vorhersage des Norwegischen Meteorologischen Instituts, weltweit. Ohne Messwerte."
-          }
-        }
-      }
-    },
-    "Update Now" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jetzt aktualisieren"
-          }
-        }
-      }
-    },
-    "Updated %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktualisiert %@"
           }
         }
       }
@@ -2624,12 +2574,62 @@
         }
       }
     },
+    "Window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster"
+          }
+        }
+      }
+    },
+    "With location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Standort"
+          }
+        }
+      }
+    },
     "With weather, the images and light and dark mode follow how bright it really is around sunrise and sunset: under thick clouds the morning images come later and the evening ones earlier. At midday the weather changes nothing. Applies to all wallpapers and to light and dark mode." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mit Wetter folgen die Bilder und das Umschalten zwischen Hell und Dunkel der tatsächlichen Helligkeit um Sonnenauf- und -untergang: Unter dichten Wolken kommen die Morgenbilder später und die Abendbilder früher. Mittags ändert das Wetter nichts. Gilt für alle Hintergrundbilder und für Hell und Dunkel."
+          }
+        }
+      }
+    },
+    "Without location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Standort"
+          }
+        }
+      }
+    },
+    "Would be on the desktop right now if this wallpaper were active." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wäre gerade das Schreibtischbild, wenn dieses Hintergrundbild aktiv wäre."
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoomen"
           }
         }
       }
