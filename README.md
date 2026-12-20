@@ -79,14 +79,11 @@ git clone <this repository>
 open MacDynPaper.xcodeproj
 ```
 
-Choose **Product › Run**. That's it: by default the app is signed to run locally, so you
+Choose **Product › Run**. That's it: without a team the app is signed to run locally, so you
 don't need an Apple developer account.
 
-To sign with your own team, copy `Config/Signing.local.xcconfig.example` to
-`Config/Signing.local.xcconfig` and enter your team ID there. That file is ignored by git.
-Please don't choose a team in Xcode's *Signing & Capabilities* tab: Xcode would write it into
-`project.pbxproj`, which is shared. If Xcode reports that the bundle ID is taken, set your own
-`PRODUCT_BUNDLE_IDENTIFIER` in the same file.
+To sign with your own team, choose it in the *Signing & Capabilities* tab of the app and of
+both Quick Look extensions. If Xcode reports that the bundle ID is taken, change it there too.
 
 The version is set in one place, `MARKETING_VERSION` in `Config/Version.xcconfig`; please don't
 change it in a target's *General* tab. Every build gets a new build number (date and time),

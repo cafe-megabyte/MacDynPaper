@@ -88,11 +88,10 @@ The further from the equinox and from 37° N, the worse it gets.
 - All code, comments and docs in English. UI localized to German (development language
   English) with a String Catalog (`Localizable.xcstrings`, plus `InfoPlist.xcstrings` for
   permission texts).
-- Hardened runtime, no sandbox. Signing lives in `Config/Signing.xcconfig`: by default
-  "Sign to Run Locally" without a team, so a fresh clone builds as is. A developer's own
-  team goes into `Config/Signing.local.xcconfig` (ignored by git; template
-  `Signing.local.xcconfig.example`), never into `project.pbxproj`, which is shared. There is
-  no Developer ID signing (§13 Q1).
+- Hardened runtime, no sandbox. Without a team "Sign to Run Locally", so a fresh clone builds
+  as is. The team is chosen in the targets' *Signing & Capabilities* tab. There is no
+  Developer ID signing (§13 Q1). Signed to run locally, the login item breaks with every new
+  build (§13 R10).
 - Versioning: `Config/Version.xcconfig` is the base configuration of the project and applies
   to all targets. `MARKETING_VERSION` is set only there, by hand; no target has a value of
   its own.
@@ -120,7 +119,9 @@ The further from the equinox and from 37° N, the worse it gets.
 - There is **no Quit button** in the window. Quitting happens through the menu bar.
   Quitting leaves the current wallpaper in place; the login item stays registered.
 - Login item via `SMAppService.mainApp`, registered on first launch, with an "Open at login"
-  toggle in General (§12).
+  toggle in General (§12). If macOS refuses the change, the toggle shows the actual state and
+  an alert points to System Settings › General › Login Items & Extensions, where a stale entry
+  can be removed.
 - Launch behavior:
   - Launch as login item: start silently.
   - Every other launch (first launch, double-click after quitting): open the window.
@@ -457,6 +458,11 @@ The master is never patched. Only clones in `Output/` are.
   whenever the active Space changes, whatever that Space showed before. There is no
   foreign-wallpaper detection and no automatic pause: to use another wallpaper, pause
   MacDynPaper first. New Spaces inherit the current Space's wallpaper.
+- **Settling checks:** after login, wake or a system update, macOS can put its own wallpaper
+  back after MacDynPaper has set its own (seen after a macOS update: the Apple wallpaper was
+  shown, every reboot again). So 5, 15, 30, 60, 120 and 300 s after launch and after wake,
+  MacDynPaper compares `desktopImageURL(for:)` of every screen with the current output and
+  re-applies if one differs. Not while an update runs, not while paused.
 - A random file name each time, because macOS caches wallpapers by path.
 - Older output files are deleted only after the new one is set, keeping the current and the
   previous file. The same cleanup runs at startup.
@@ -648,6 +654,7 @@ Wallpaper, Import…, Add Images…, Export… ⌘E), Edit, Window, Help.
 | R7 | Detecting a login-item launch with `SMAppService.mainApp`. | The launch Apple event's flag, else the session-start heuristic (§5). |
 | R8 | Switching `.accessory` ↔ `.regular`: menu bar appears, window comes to the front, focus returns. | Switch before showing the window, then `NSApp.activate()` (§5). |
 | R9 | No `h24` sample file. (`apr` verified with Sonoma.) | Implemented per the documented layout; unverified. |
+| R10 | Login item after rebuilding a locally signed app. | macOS stores the login item with the designated requirement of the registering build, by default `cdhash …`. A rebuilt app then fails validation (`-67050`), status `.notFound`, is not opened at login, and `register()`/`unregister()` fail with error 1. With a team the requirement survives rebuilds. Signed to run locally: remove the entry in System Settings › General › Login Items & Extensions and switch "Open at login" on again; the alert says so (§5). |
 | Q1 | Distribution. | Built from source: non-sandboxed, signed to run locally by default; no Developer ID signing or notarization. |
 
 ## 14. Project layout
@@ -658,8 +665,7 @@ app and the `mdp` debug command.
 ```
 README.md                   overview for GitHub
 docs/images/                README images (app icon, light and dark)
-Config/                     Version.xcconfig, BuildNumber.xcconfig (generated, ignored by git),
-                            Signing.xcconfig, Signing.local.xcconfig.example (§4)
+Config/                     Version.xcconfig, BuildNumber.xcconfig (generated, ignored by git)
 Scripts/                    bump_build_number.sh (build pre-action of the scheme, §4),
                             swiftpm.sh (swift build/test/run for MacDynPaperKit, built in
                             DerivedData instead of MacDynPaperKit/.build)

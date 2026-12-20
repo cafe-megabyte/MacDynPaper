@@ -1171,6 +1171,16 @@
         }
       }
     },
+    "macOS did not accept the change: %@\n\nIf MacDynPaper is listed in System Settings under General > Login Items & Extensions, remove it there and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat die Änderung nicht angenommen: %@\n\nSteht MacDynPaper in den Systemeinstellungen unter „Allgemein“ > „Anmeldeobjekte & Erweiterungen“, entferne es dort und versuche es erneut."
+          }
+        }
+      }
+    },
     "Manual" : {
       "localizations" : {
         "de" : {

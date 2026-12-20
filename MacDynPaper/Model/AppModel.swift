@@ -89,6 +89,7 @@ final class AppModel {
     @ObservationIgnored private var appliedAppearance: AppearanceSchedule.Transition?
 
     @ObservationIgnored private var updateTask: Task<Void, Never>?
+    @ObservationIgnored private var settleTask: Task<Void, Never>?
     @ObservationIgnored private var updatePending = false
     @ObservationIgnored private var forcePending = false
     @ObservationIgnored private var rebuildTasks: [UUID: Task<Void, Never>] = [:]
@@ -109,6 +110,7 @@ final class AppModel {
         weather.onChange = { [weak self] in self?.weatherDidChange() }
         cleanUpOutputs()
         requestUpdate()
+        verifyWallpaperWhileSettling()
         updateAppearance()
         refreshWeather()
     }
@@ -384,6 +386,33 @@ final class AppModel {
         let url = store.outputDirectory.appendingPathComponent(name)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         WallpaperApplier.apply(url)
+    }
+
+    /// Seconds after launch or wake at which the wallpaper is checked again.
+    private static let settleChecks: [Double] = [5, 15, 30, 60, 120, 300]
+
+    /// After login, wake or a system update, macOS may put its own wallpaper back after
+    /// MacDynPaper has set its own. Checks a few times over the next minutes and re-applies (PLAN §9).
+    func verifyWallpaperWhileSettling() {
+        settleTask?.cancel()
+        settleTask = Task { [weak self] in
+            var elapsed = 0.0
+            for check in Self.settleChecks {
+                try? await Task.sleep(for: .seconds(check - elapsed))
+                elapsed = check
+                guard !Task.isCancelled, let self else { return }
+                reapplyIfReplaced()
+            }
+        }
+    }
+
+    /// Re-applies the current output if a screen shows another wallpaper.
+    private func reapplyIfReplaced() {
+        // A running update applies a new output itself; macOS may still report the old one for a moment.
+        guard updateTask == nil, !isPaused, let name = settings.currentOutputFile else { return }
+        let url = store.outputDirectory.appendingPathComponent(name)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        WallpaperApplier.applyIfReplaced(url)
     }
 
     private func performUpdate(force: Bool) async {

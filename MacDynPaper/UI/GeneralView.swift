@@ -27,13 +27,9 @@ struct GeneralView: View {
             }
 
             Section("Startup") {
-                Toggle("Open at login", isOn: $openAtLogin)
-                    .onChange(of: openAtLogin) { _, enabled in
-                        do { try LoginItem.setEnabled(enabled) } catch {
-                            model.showAlert(String(localized: "Open at Login"), error.localizedDescription)
-                        }
-                        openAtLogin = LoginItem.isEnabled
-                    }
+                // A binding, not onChange: showing the state after a failed change must not
+                // trigger the opposite change.
+                Toggle("Open at login", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
                 if LoginItem.requiresApproval {
                     HStack {
                         Text("macOS asks you to approve the login item.")
@@ -55,6 +51,14 @@ struct GeneralView: View {
         .formStyle(.grouped)
         .fileDrop { model.handleDrop($0, on: .newProjects) }
         .navigationTitle(Text("Settings"))
+    }
+
+    private func setOpenAtLogin(_ enabled: Bool) {
+        do { try LoginItem.setEnabled(enabled) } catch {
+            model.showAlert(String(localized: "Open at Login"),
+                            String(localized: "macOS did not accept the change: \(error.localizedDescription)\n\nIf MacDynPaper is listed in System Settings under General > Login Items & Extensions, remove it there and try again."))
+        }
+        openAtLogin = LoginItem.isEnabled
     }
 
     private var stateText: String {
