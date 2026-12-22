@@ -33,6 +33,9 @@ enum MainMenu {
     private static func appMenu() -> NSMenu {
         let menu = NSMenu(title: "MacDynPaper")
         menu.addItem(item(String(localized: "About MacDynPaper"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        if AppUpdater.isAvailable {
+            menu.addItem(item(String(localized: "Check for Updates…"), #selector(AppDelegate.checkForUpdates(_:))))
+        }
         menu.addItem(.separator())
         let services = NSMenu(title: String(localized: "Services"))
         let servicesItem = item(String(localized: "Services"), nil)

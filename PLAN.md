@@ -88,9 +88,11 @@ The further from the equinox and from 37° N, the worse it gets.
 - All code, comments and docs in English. UI localized to German (development language
   English) with a String Catalog (`Localizable.xcstrings`, plus `InfoPlist.xcstrings` for
   permission texts).
+- No dependency that is loaded while building: the project builds offline. Sparkle (§18) is in the
+  repository. Scripts use only tools of macOS and Xcode.
 - Hardened runtime, no sandbox. Without a team "Sign to Run Locally", so a fresh clone builds
-  as is. The team is chosen in the targets' *Signing & Capabilities* tab. There is no
-  Developer ID signing (§13 Q1). Signed to run locally, the login item breaks with every new
+  as is. The team is chosen in the targets' *Signing & Capabilities* tab. Releases
+  are signed with a Developer ID and notarized (§13 Q1). Signed to run locally, the login item breaks with every new
   build (§13 R10).
 - Versioning: `Config/Version.xcconfig` is the base configuration of the project and applies
   to all targets. `MARKETING_VERSION` is set only there, by hand; no target has a value of
@@ -108,7 +110,7 @@ The further from the equinox and from 37° N, the worse it gets.
 
 - `LSUIElement = YES`. Activation policy:
   - `.accessory` while no window is open: no Dock icon, no menu bar.
-  - `.regular` while the window is open: Dock icon and a full menu bar (app menu with
+  - `.regular` while the window or an update (§18) is open: Dock icon and a full menu bar (app menu with
     About and **Quit MacDynPaper ⌘Q**, File, Edit, Window, Help).
   - Switch to `.regular` before showing the window, then `NSApp.activate()`. Switch back to
     `.accessory` when the window closes. Closing the window never quits the app
@@ -124,6 +126,7 @@ The further from the equinox and from 37° N, the worse it gets.
   can be removed.
 - Launch behavior:
   - Launch as login item: start silently.
+  - Relaunch after an update installed while no window was open: start silently (§18).
   - Every other launch (first launch, double-click after quitting): open the window.
   - Detection (§13 R7): the launch Apple event carries `keyAELaunchedAsLogInItem`
     (checked in `applicationWillFinishLaunching`), or the app was launched within 120 s of
@@ -553,6 +556,7 @@ title follows the selection ("General" or the project name) via scene bridging.
   modification time. While paused, "next update" shows "—".
 - Pause / Resume.
 - Open at login.
+- Updates (§18): version, check automatically, install automatically, last check, Check Now.
 - Location: mode picker, inline map with search, coordinates, place name, hint (§11).
 
 **Detail – project:**
@@ -655,7 +659,7 @@ Wallpaper, Import…, Add Images…, Export… ⌘E), Edit, Window, Help.
 | R8 | Switching `.accessory` ↔ `.regular`: menu bar appears, window comes to the front, focus returns. | Switch before showing the window, then `NSApp.activate()` (§5). |
 | R9 | No `h24` sample file. (`apr` verified with Sonoma.) | Implemented per the documented layout; unverified. |
 | R10 | Login item after rebuilding a locally signed app. | macOS stores the login item with the designated requirement of the registering build, by default `cdhash …`. A rebuilt app then fails validation (`-67050`), status `.notFound`, is not opened at login, and `register()`/`unregister()` fail with error 1. With a team the requirement survives rebuilds. Signed to run locally: remove the entry in System Settings › General › Login Items & Extensions and switch "Open at login" on again; the alert says so (§5). |
-| Q1 | Distribution. | Built from source: non-sandboxed, signed to run locally by default; no Developer ID signing or notarization. |
+| Q1 | Distribution. | Notarized app in a disk image, as a GitHub release; updates through Sparkle (§18). Built from source it is signed to run locally by default and has the same updates. |
 
 ## 14. Project layout
 
@@ -668,17 +672,20 @@ docs/images/                README images (app icon, light and dark)
 Config/                     Version.xcconfig, BuildNumber.xcconfig (generated, ignored by git)
 Scripts/                    bump_build_number.sh (build pre-action of the scheme, §4),
                             swiftpm.sh (swift build/test/run for MacDynPaperKit, built in
-                            DerivedData instead of MacDynPaperKit/.build)
+                            DerivedData instead of MacDynPaperKit/.build),
+                            release.sh (disk image and update feed), make_dmg.sh,
+                            dmg_layout.swift, update_sparkle.sh (§18)
 MacDynPaper.xcodeproj
 MacDynPaper/                app target
     App/                    main.swift, AppDelegate, MainMenu, MainWindowController,
-                            PreviewPanelController, LoginItem, LaunchDetector
+                            AppUpdater (§18), PreviewPanelController, LoginItem, LaunchDetector
     Model/                  AppModel (observable UI state), ErrorText, ExportStaging (§16)
     Scheduling/             UpdateScheduler
     Appearance/             SystemAppearance (reads and sets light/dark mode, §15)
     Location/               LocationProvider, PlaceSearch
     Weather/                WeatherService (loads the weather and keeps it current, §17)
     UI/                     MainView, SidebarView, GeneralView, LocationView, ProjectView,
+                            UpdatesView (§18),
                             WeatherView (source, station, model, §17),
                             ImageRow, PreviewView (floating preview), SunGlyph,
                             SolarPhase+Text, FileDrop (drop target modifier)
@@ -688,7 +695,10 @@ Extensions/                 app extensions for `.dynpaper` files (§16)
     Thumbnail/              ThumbnailProvider (Finder icon, if the file has lost its own)
     Preview/                PreviewController (Quick Look)
 Support/                    Info.plist files of the app and the extensions (only the keys Xcode
-                            doesn't generate), AppIcon.swift (draws the icon art, see below)
+                            doesn't generate), AppIcon.swift (draws the icon art, see below),
+                            DMGArt.swift and DMG/ (background and icon of the disk image, §18)
+Vendor/Sparkle/             Sparkle.framework, its tools (bin/), LICENSE, VERSION; unchanged from
+                            the official release
 MacDynPaperKit/             local Swift package
     Package.swift
     Sources/MacDynPaperKit/
@@ -874,3 +884,37 @@ default (`AppSettings.weather`).
   by 2 minutes or more (`ProjectionStamp.weatherShifts`).
 - `mdp weather [--source brightsky|openmeteo|met] [--model M] [--station ID] [--stations]`
   prints the darkening through the day and the moved sunrise and sunset.
+
+## 18. Distribution and updates
+
+**Feed.** `SUFeedURL` is `…/releases/latest/download/appcast.xml`: GitHub redirects it to the file
+of the latest release, so there is no server and no GitHub Pages. Each release has two files,
+`MacDynPaper.dmg` and `appcast.xml`; the feed lists only its own version and points to the image at
+`…/releases/download/v<version>/`. No delta updates: the app is only a few MB.
+
+**Trust.** The image and the feed are signed with an EdDSA key (`SUVerifyUpdateBeforeExtraction`,
+`SURequireSignedFeed`). The private key is in the login keychain of the Mac that makes releases. If
+it is lost, installed copies can't trust a feed signed with a new key right away. With an empty
+`SUPublicEDKey` the app has no updater and shows no update settings.
+
+**Privacy.** No system profile (`SUEnableSystemProfiling` off). The request has the app's version in
+the User-Agent and a fixed `Accept-Language`, so not even the languages of the Mac are sent. GitHub
+sees the IP address, as with any download.
+
+**In the app** (`AppUpdater`):
+
+- Checks once a day, on by default (`SUEnableAutomaticChecks`), without asking first.
+- With *Install automatically* off, an update found in the background opens behind other windows. The app becomes `.regular` until the
+  update session ends, with a badge on its Dock icon; a click on the icon brings up the update.
+- *Install automatically* (on by default, `SUAutomaticallyUpdate`): Sparkle would wait until the app quits, which for this
+  app means never. So the app installs as soon as its window is closed and no wallpaper is being
+  built, and relaunches. `SilentRelaunchDate` in the defaults tells the new version to start
+  without a window; it is valid for 5 minutes.
+- Debug builds turn off library validation (`RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION`), because
+  signed to run locally the app and Sparkle have no team in common.
+
+**Disk image.** `make_dmg.sh` fills a writable image, `dmg_layout.swift` gives it its look, and the
+result is compressed (ULMO). The layout is written directly as `.DS_Store`, not by Finder and
+AppleScript: no permission, no windows, no timing. Finder shows the names below the icons in black
+even in dark mode when a window has a background picture, so they lie on a dune of medium
+brightness. Tested on macOS 27.3.

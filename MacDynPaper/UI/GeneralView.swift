@@ -40,6 +40,12 @@ struct GeneralView: View {
                 }
             }
 
+            if AppUpdater.isAvailable {
+                Section("Updates") {
+                    UpdatesView()
+                }
+            }
+
             Section("Appearance") {
                 AppearanceView()
             }

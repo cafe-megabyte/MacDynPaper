@@ -4,6 +4,7 @@ import MacDynPaperKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     let model = AppModel()
+    let updater = AppUpdater()
     private var windowController: MainWindowController?
     private var previewController: PreviewPanelController?
     private var launchedAsLoginItem = false
@@ -21,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        let afterSilentUpdate = AppUpdater.consumeSilentRelaunch()
         let firstLaunch = !model.settings.hasLaunchedBefore
         model.start()
         if firstLaunch {
@@ -31,9 +33,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if !filesToOpen.isEmpty {
             open(filesToOpen)
             filesToOpen = []
-        } else if firstLaunch || !launchedAsLoginItem {
+        } else if firstLaunch || !(launchedAsLoginItem || afterSilentUpdate) {
             showWindow(nil)
         }
+        startUpdater()
+    }
+
+    private func startUpdater() {
+        updater.isWindowOpen = { [weak self] in self?.isWindowOpen ?? false }
+        updater.canInstallSilently = { [weak self] in self?.model.buildProgress.isEmpty ?? true }
+        updater.onShowingUpdateChange = { [weak self] in self?.updateActivationPolicy() }
+        updater.start()
     }
 
     /// Exported wallpapers double-clicked or dropped on the app's icon (PLAN §16). Files that launch
@@ -48,21 +58,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showWindow(nil)
+        // The Dock icon of a waiting update leads to the update, not to the window.
+        if updater.isShowingUpdate, !isWindowOpen { updater.checkForUpdates() } else { showWindow(nil) }
         return false
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    // MARK: - Window (PLAN §5: .regular while the window is open, .accessory otherwise)
+    // MARK: - Window (PLAN §5: .regular while the window or an update is open, .accessory otherwise)
+
+    /// Also true while the window is minimized.
+    private var isWindowOpen = false
+
+    private func updateActivationPolicy() {
+        NSApp.setActivationPolicy(isWindowOpen || updater.isShowingUpdate ? .regular : .accessory)
+    }
 
     @objc func showWindow(_ sender: Any?) {
         if windowController == nil {
-            windowController = MainWindowController(model: model)
+            windowController = MainWindowController(model: model, updater: updater)
             windowController?.window?.delegate = self
             model.onPreviewChange = { [weak self] in self?.showPreview($0) }
         }
-        NSApp.setActivationPolicy(.regular)
+        isWindowOpen = true
+        updateActivationPolicy()
         windowController?.showWindow(nil)
         windowController?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
@@ -77,10 +96,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func windowWillClose(_ notification: Notification) {
         model.isPreviewOpen = false
-        NSApp.setActivationPolicy(.accessory)
+        isWindowOpen = false
+        updateActivationPolicy()
+        updater.installPendingUpdateWhenIdle()
     }
 
     // MARK: - Menu actions
+
+    @objc func checkForUpdates(_ sender: Any?) {
+        updater.checkForUpdates()
+    }
 
     @objc func newEmptyWallpaper(_ sender: Any?) {
         model.createEmptyProject()
@@ -107,6 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(checkForUpdates(_:)) {
+            return updater.canCheckForUpdates
+        }
         if menuItem.action == #selector(addImages(_:)) {
             return model.selectedProjectID != nil
         }

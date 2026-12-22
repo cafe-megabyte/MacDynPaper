@@ -4,8 +4,8 @@ import SwiftUI
 /// The single app window; its content is SwiftUI (PLAN §5, §12).
 @MainActor
 final class MainWindowController: NSWindowController {
-    init(model: AppModel) {
-        let hosting = NSHostingController(rootView: MainView().environment(model))
+    init(model: AppModel, updater: AppUpdater) {
+        let hosting = NSHostingController(rootView: MainView().environment(model).environment(updater))
         hosting.sceneBridgingOptions = [.toolbars, .title]
         let window = NSWindow(contentViewController: hosting)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]

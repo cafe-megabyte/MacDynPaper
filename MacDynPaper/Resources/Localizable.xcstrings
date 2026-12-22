@@ -381,6 +381,36 @@
         }
       }
     },
+    "Check for updates automatically" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch nach Updates suchen"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Updates suchen …"
+          }
+        }
+      }
+    },
+    "Check Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt suchen"
+          }
+        }
+      }
+    },
     "Check the Times" : {
       "localizations" : {
         "de" : {
@@ -1021,6 +1051,36 @@
         }
       }
     },
+    "In the background, while this window is closed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Hintergrund, solange dieses Fenster geschlossen ist."
+          }
+        }
+      }
+    },
+    "Install updates automatically" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates automatisch installieren"
+          }
+        }
+      }
+    },
+    "Last check" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Suche"
+          }
+        }
+      }
+    },
     "Last known location" : {
       "localizations" : {
         "de" : {
@@ -1470,6 +1530,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ist gerade das Schreibtischbild."
+          }
+        }
+      }
+    },
+    "Once a day MacDynPaper asks GitHub for a new version. The request contains only the version of the app, nothing about you or your Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacDynPaper fragt einmal am Tag bei GitHub nach einer neuen Version. Die Anfrage enthält nur die Version der App, nichts über dich oder deinen Mac."
           }
         }
       }
@@ -2494,6 +2564,16 @@
         }
       }
     },
+    "Updates" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
     "Use for Dark Mode" : {
       "localizations" : {
         "de" : {
@@ -2510,6 +2590,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Für helles Erscheinungsbild verwenden"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
           }
         }
       }

@@ -60,9 +60,12 @@ in Madrid in June.
 - **Invisible.** MacDynPaper runs in the background with no Dock icon and no menu bar item.
   Open it again from the Applications folder or Spotlight when you want to change
   something.
-- **Private.** Your location stays on your Mac. MacDynPaper sends nothing anywhere; only the
-  map and place search in its location settings load data from Apple. If you turn on the
-  weather, the service you choose gets your location, rounded to about 1 km.
+- **Private.** Your location stays on your Mac. The map and place search in
+  the location settings load data from Apple. If you turn on the weather, the service you choose
+  gets your location, rounded to about 1 km. Once a day MacDynPaper asks GitHub for a new
+  version; the request contains only the version of the app. You can turn that off.
+- **Up to date.** New versions come straight from the releases on GitHub and install themselves
+  while the window is closed. If you prefer to be asked first, turn that off.
 - **English and German.**
 
 ## Requirements
@@ -70,7 +73,11 @@ in Madrid in June.
 - macOS 27 or later, Apple silicon
 - Xcode 27.2 to build
 
-There is no download yet. Build it yourself as described below.
+## Installing
+
+Download `MacDynPaper.dmg` from the
+[latest release](https://github.com/cafe-megabyte/MacDynPaper/releases/latest), open it and drag
+MacDynPaper to the Applications folder. Or build it yourself:
 
 ## Building
 
@@ -91,12 +98,51 @@ which a pre-action of the scheme writes to `Config/BuildNumber.xcconfig`. To kee
 the next build only, set `KEEP_BUILD_NUMBER = YES` in that file. If you add a scheme, give it
 the same build pre-action.
 
+The project builds offline. Its only third-party code, the update framework
+[Sparkle](https://sparkle-project.org), is included in `Vendor/Sparkle`.
+
 The engine is a Swift package with its own tests. Run them with the wrapper, which builds in
 Xcode's DerivedData instead of a `.build` folder in the project:
 
 ```bash
 Scripts/swiftpm.sh test
 ```
+
+## Releasing
+
+Everything needed comes with macOS, Xcode and this repository.
+
+**Once:** create the key that signs the updates. The private key goes to your login keychain, the
+public key into the app:
+
+```bash
+Vendor/Sparkle/bin/generate_keys
+/usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $(Vendor/Sparkle/bin/generate_keys -p)" Support/MacDynPaper-Info.plist
+```
+
+Keep a copy of the private key in a safe place (`generate_keys -x <file>` exports it, `-f <file>`
+imports it on another Mac), and never put it into the repository. While the public key is empty,
+the app has no update function.
+
+**For every version:**
+
+1. Raise `MARKETING_VERSION` in `Config/Version.xcconfig`, commit and push.
+2. In Xcode choose *Product › Archive*, then *Distribute App › Direct Distribution*, and export the
+   notarized app, for example to the desktop.
+3. Make the disk image and the update feed. The notes for the update window are optional:
+
+   ```bash
+   Scripts/release.sh ~/Desktop/MacDynPaper.app notes.md
+   ```
+
+4. On GitHub create the release `v<version>`, attach `MacDynPaper.dmg` **and** `appcast.xml`, and
+   publish it as the latest release. Older releases can stay.
+
+Installed copies read `appcast.xml` from the latest release, so a release without it stops the
+updates until the next one.
+
+To update Sparkle itself, run `Scripts/update_sparkle.sh`. It loads the latest release from GitHub
+and checks it; then build, test and commit `Vendor/Sparkle`.
 
 ---
 
@@ -164,8 +210,9 @@ MacDynPaperKit/    Swift package with the engine
   Wallpaper/       import, daily projection, output files, applying the wallpaper
   mdp/             command-line tool for testing and diagnosis
 Config/            version, build number and code signing settings
-Scripts/           script that sets the build number
-Support/           Info.plist files, app icon generator
+Scripts/           build number, tests, disk image, release, update of Sparkle
+Support/           Info.plist files, app icon and disk image art
+Vendor/Sparkle/    the update framework and its tools, unchanged
 docs/images/       images for this page
 PLAN.md            the full design: data model, phases, HEIC pipeline, measurements
 ```

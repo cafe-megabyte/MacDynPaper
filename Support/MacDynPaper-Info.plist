@@ -4,8 +4,6 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>MacDynPaper</string>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.utilities</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -23,18 +21,44 @@
 			<true/>
 		</dict>
 	</array>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MacDynPaper switches between light and dark mode at sunrise and sunset.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>MacDynPaper uses your location to match the wallpaper to the sun.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>MacDynPaper uses your location to match the wallpaper to the sun.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUEnableSystemProfiling</key>
+	<false/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/cafe-megabyte/MacDynPaper/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>oYKJgRpkLBHjQ1UEBxJ6N8XRArXbuv+7Wc40SBfOJpA=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>de.cafe-megabyte.dynpaper</string>
-			<key>UTTypeDescription</key>
-			<string>MacDynPaper Wallpaper</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>com.apple.package</string>
 				<string>public.content</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>MacDynPaper Wallpaper</string>
+			<key>UTTypeIdentifier</key>
+			<string>de.cafe-megabyte.dynpaper</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -44,15 +68,5 @@
 			</dict>
 		</dict>
 	</array>
-	<key>LSUIElement</key>
-	<true/>
-	<key>NSPrincipalClass</key>
-	<string>NSApplication</string>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>MacDynPaper switches between light and dark mode at sunrise and sunset.</string>
-	<key>NSLocationUsageDescription</key>
-	<string>MacDynPaper uses your location to match the wallpaper to the sun.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>MacDynPaper uses your location to match the wallpaper to the sun.</string>
 </dict>
 </plist>

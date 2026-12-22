@@ -12,6 +12,8 @@
 		A10000000000000000000061 /* MacDynPaperThumbnail.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000051 /* MacDynPaperThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000080 /* MacDynPaperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000079 /* MacDynPaperKit */; };
 		A10000000000000000000081 /* MacDynPaperPreview.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* MacDynPaperPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A100000000000000000000A1 /* Sparkle.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A0 /* Sparkle.framework */; };
+		A100000000000000000000A2 /* Sparkle.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A0 /* Sparkle.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,6 +46,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A100000000000000000000A3 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				A100000000000000000000A2 /* Sparkle.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -54,6 +67,7 @@
 		A10000000000000000000071 /* MacDynPaperPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MacDynPaperPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000092 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Version.xcconfig; path = Config/Version.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000093 /* BuildNumber.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = BuildNumber.xcconfig; path = Config/BuildNumber.xcconfig; sourceTree = "<group>"; };
+		A100000000000000000000A0 /* Sparkle.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Sparkle.framework; path = Vendor/Sparkle/Sparkle.framework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -97,6 +111,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* MacDynPaperKit in Frameworks */,
+				A100000000000000000000A1 /* Sparkle.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +146,7 @@
 				A10000000000000000000094 /* Config */,
 				A10000000000000000000095 /* Scripts */,
 				A10000000000000000000037 /* Support */,
+				A100000000000000000000A4 /* Vendor */,
 				A10000000000000000000008 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -154,6 +170,14 @@
 			name = Extensions;
 			sourceTree = "<group>";
 		};
+		A100000000000000000000A4 /* Vendor */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000000A0 /* Sparkle.framework */,
+			);
+			name = Vendor;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -164,6 +188,7 @@
 				A10000000000000000000011 /* Sources */,
 				A10000000000000000000006 /* Frameworks */,
 				A10000000000000000000012 /* Resources */,
+				A100000000000000000000A3 /* Embed Frameworks */,
 				A10000000000000000000090 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -456,6 +481,10 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Vendor/Sparkle",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/MacDynPaper-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -466,6 +495,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "de.cafe-megabyte.MacDynPaper";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 			};
@@ -484,6 +514,10 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Vendor/Sparkle",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/MacDynPaper-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
