@@ -1,7 +1,7 @@
 import Foundation
 
 /// One observation or forecast of the sky at a place (PLAN §17).
-public struct SkySample: Hashable, Sendable {
+public struct SkySample: Codable, Hashable, Sendable {
     public var date: Date
     /// Measured (station, satellite) rather than forecast.
     public var observed: Bool

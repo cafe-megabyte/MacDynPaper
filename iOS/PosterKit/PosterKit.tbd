@@ -1,0 +1,9 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ arm64-ios, arm64-ios-simulator ]
+install-name: '/System/Library/PrivateFrameworks/PosterKit.framework/PosterKit'
+exports:
+  - targets: [ arm64-ios, arm64-ios-simulator ]
+    symbols: [ '_$s9PosterKit22PREditingConfigurationC09ExtensionB006_SceneD0AAMc','_$s9PosterKit22PREditingConfigurationCMa','_$s9PosterKit22PREditingConfigurationCyACSo0C8Delegate_pyccfC','_$s9PosterKit23PRProviderConfigurationC16updatingDelegate7contentACyxGSo010PRUpdatingF0_p_xyctcfC','_$s9PosterKit23PRProviderConfigurationCMn','_$s9PosterKit23PRProviderConfigurationCyxG09ExtensionB006_SceneD9ProvidingAAMc','_$s9PosterKit23PRProviderConfigurationCyxG19ExtensionFoundation6_SceneAAMc','_$s9PosterKit24PRRenderingConfigurationC09ExtensionB006_SceneD0AAMc','_$s9PosterKit24PRRenderingConfigurationCMa','_$s9PosterKit24PRRenderingConfigurationCyACSo0C8Delegate_pyccfC' ]
+    objc-classes: [ PREditingLook, PRPosterDescriptor, PRMutablePosterDescriptor, PRRenderer, PREditor, PRUpdatingSessionInfo ]
+...

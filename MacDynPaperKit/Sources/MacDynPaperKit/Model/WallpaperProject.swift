@@ -60,6 +60,9 @@ public struct WallpaperProject: Codable, Identifiable, Hashable, Sendable {
         get { favoriteStored ?? false }
         set { favoriteStored = newValue ? true : nil }
     }
+    /// The part an iPhone shows; `nil` (not stored) means the middle. Chosen in the iOS app, unused on
+    /// the Mac. Versions up to 1.0.6 ignore it, but lose it when they save the project.
+    public var phoneCrop: ImageCrop?
     /// `false` when `Build/master.heic` must be rebuilt before it can be used.
     public var masterIsCurrent: Bool
     /// Increments on every change that affects the generated wallpaper.

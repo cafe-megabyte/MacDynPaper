@@ -1,0 +1,303 @@
+{
+  "darkEntryID" : "30F1EE17-4638-4E6E-9555-488BA7A4B1BC",
+  "entries" : [
+    {
+      "id" : "101F03AA-8AFE-4381-B147-876B99FBD0A7",
+      "original" : {
+        "sun" : {
+          "altitude" : -0.343,
+          "azimuth" : 270.933
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : -0.34299999999999997
+      },
+      "source" : {
+        "imported" : {
+          "index" : 0
+        }
+      }
+    },
+    {
+      "id" : "0B6A78C8-23E5-4E80-BA26-5ED91D8DE10B",
+      "original" : {
+        "sun" : {
+          "altitude" : -10.24,
+          "azimuth" : 81.776
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : -10.24
+      },
+      "source" : {
+        "imported" : {
+          "index" : 1
+        }
+      }
+    },
+    {
+      "id" : "DC7D219B-A23E-4C2F-AFAD-1068B4BB04F5",
+      "original" : {
+        "sun" : {
+          "altitude" : -4.248,
+          "azimuth" : 86.335
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : -4.248000000000001
+      },
+      "source" : {
+        "imported" : {
+          "index" : 2
+        }
+      }
+    },
+    {
+      "id" : "23255B3D-0E85-4127-9CA7-A798A8619E26",
+      "original" : {
+        "sun" : {
+          "altitude" : 1.389,
+          "azimuth" : 90.813
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : 2.342969222201464
+      },
+      "source" : {
+        "imported" : {
+          "index" : 3
+        }
+      }
+    },
+    {
+      "id" : "87EE6596-ECD2-4074-8F7B-F39D42D3E8C0",
+      "original" : {
+        "sun" : {
+          "altitude" : 7.167,
+          "azimuth" : 95.307
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : 12.089316353864573
+      },
+      "source" : {
+        "imported" : {
+          "index" : 4
+        }
+      }
+    },
+    {
+      "id" : "64EDFDED-2558-4412-9431-3821DF29994C",
+      "original" : {
+        "sun" : {
+          "altitude" : 13.086,
+          "azimuth" : 99.921
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : 22.07350269382891
+      },
+      "source" : {
+        "imported" : {
+          "index" : 5
+        }
+      }
+    },
+    {
+      "id" : "D50F30FE-6C20-4DAA-B821-71449EFEEE80",
+      "original" : {
+        "sun" : {
+          "altitude" : 40.416,
+          "azimuth" : 129.187
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : 68.17382583476916
+      },
+      "source" : {
+        "imported" : {
+          "index" : 6
+        }
+      }
+    },
+    {
+      "id" : "0B07DCE0-1AB4-4099-A15C-C00533788AEE",
+      "original" : {
+        "sun" : {
+          "altitude" : 53.433,
+          "azimuth" : 182.233
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : 90
+      },
+      "source" : {
+        "imported" : {
+          "index" : 7
+        }
+      }
+    },
+    {
+      "id" : "2B9474A3-8A21-4F31-87EE-7B9A8B2C9A1D",
+      "original" : {
+        "sun" : {
+          "altitude" : 38.793,
+          "azimuth" : 233.552
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : 65.4361447349614
+      },
+      "source" : {
+        "imported" : {
+          "index" : 8
+        }
+      }
+    },
+    {
+      "id" : "84521E6C-80E8-48AD-9EA2-E94B313FE1EC",
+      "original" : {
+        "sun" : {
+          "altitude" : 11.089,
+          "azimuth" : 261.872
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : 18.704957311009387
+      },
+      "source" : {
+        "imported" : {
+          "index" : 9
+        }
+      }
+    },
+    {
+      "id" : "478F5FC5-8253-4C60-9281-4CE9E361094D",
+      "original" : {
+        "sun" : {
+          "altitude" : 5.185,
+          "azimuth" : 266.443
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : 8.746073014481347
+      },
+      "source" : {
+        "imported" : {
+          "index" : 10
+        }
+      }
+    },
+    {
+      "id" : "1EE2B0C6-38B0-4CEE-BF3C-3A9D1DA4590F",
+      "original" : {
+        "sun" : {
+          "altitude" : -6.248,
+          "azimuth" : 275.442
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : -6.248000000000001
+      },
+      "source" : {
+        "imported" : {
+          "index" : 11
+        }
+      }
+    },
+    {
+      "id" : "ED2D6C44-61A6-44AF-AEFC-7B54E252B5AF",
+      "original" : {
+        "sun" : {
+          "altitude" : -12.208,
+          "azimuth" : 280.07
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : -12.208
+      },
+      "source" : {
+        "imported" : {
+          "index" : 12
+        }
+      }
+    },
+    {
+      "id" : "C6EE150E-8A2C-44BE-88D3-CD7BB119FF57",
+      "original" : {
+        "sun" : {
+          "altitude" : -39.489,
+          "azimuth" : 309.419
+        }
+      },
+      "phase" : {
+        "half" : "setting",
+        "level" : -62.613973620293166
+      },
+      "source" : {
+        "imported" : {
+          "index" : 13
+        }
+      }
+    },
+    {
+      "id" : "2F8FBB02-D830-4EA3-8240-06FAB587530D",
+      "original" : {
+        "sun" : {
+          "altitude" : -52.753,
+          "azimuth" : 2.175
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : -90
+      },
+      "source" : {
+        "imported" : {
+          "index" : 14
+        }
+      }
+    },
+    {
+      "id" : "30F1EE17-4638-4E6E-9555-488BA7A4B1BC",
+      "original" : {
+        "sun" : {
+          "altitude" : -38.047,
+          "azimuth" : 53.509
+        }
+      },
+      "phase" : {
+        "half" : "rising",
+        "level" : -59.62019308325269
+      },
+      "source" : {
+        "imported" : {
+          "index" : 15
+        }
+      }
+    }
+  ],
+  "id" : "19E1591C-7C29-48E1-A2B3-D9402BA36307",
+  "importedFrom" : "Desert.heic",
+  "lightEntryID" : "101F03AA-8AFE-4381-B147-876B99FBD0A7",
+  "masterIsCurrent" : false,
+  "name" : "Desert",
+  "pixelSize" : {
+    "height" : 2868,
+    "width" : 2868
+  },
+  "revision" : 0
+}

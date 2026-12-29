@@ -1,0 +1,28 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.4.4 effective-5.10 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)
+// swift-module-flags: -target arm64-apple-ios27.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -module-name ExtensionFoundation
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.4
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public protocol _Scene {
+  func _makeScene(with: ObjectiveC::NSObject) -> ObjectiveC::NSObject?
+  func shouldAccept(connection: Foundation::NSXPCConnection) -> Swift::Bool
+}
+extension ExtensionFoundation::_Scene {
+  public func _makeScene(with: ObjectiveC::NSObject) -> ObjectiveC::NSObject?
+  public func shouldAccept(connection: Foundation::NSXPCConnection) -> Swift::Bool
+}
+public protocol _AppExtension {
+  associatedtype Body : ExtensionFoundation::_Scene
+  init()
+  var body: Self.Body { get }
+  var hostAuditToken: Darwin::audit_token_t { get }
+}
+extension ExtensionFoundation::_AppExtension {
+  public var hostAuditToken: Darwin::audit_token_t {
+    get
+  }
+}

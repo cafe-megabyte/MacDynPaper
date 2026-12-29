@@ -1,9 +1,9 @@
 import Foundation
 
 /// Weather fetched from one source for one place (PLAN §17).
-public struct WeatherReport: Hashable, Sendable {
+public struct WeatherReport: Codable, Hashable, Sendable {
     /// Where a measured value came from (Bright Sky).
-    public struct Station: Hashable, Sendable {
+    public struct Station: Codable, Hashable, Sendable {
         public var name: String
         /// Kilometers from the place.
         public var distance: Double
@@ -94,7 +94,11 @@ public enum WeatherClient {
 
     static var userAgent: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        #if os(iOS)
+        return "iDynPaper/\(version) (iOS dynamic wallpaper app)"
+        #else
         return "MacDynPaper/\(version) (macOS dynamic wallpaper app)"
+        #endif
     }
 }
 

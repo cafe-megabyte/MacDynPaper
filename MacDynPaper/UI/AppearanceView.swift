@@ -56,7 +56,7 @@ struct AppearanceView: View {
         let transition = transitions.first { $0.mode == mode }
         return LabeledContent {
             HStack(spacing: 6) {
-                Text(Self.offsetText(offset.wrappedValue))
+                Text(WeatherText.offset(offset.wrappedValue))
                     .monospacedDigit()
                     .frame(minWidth: 64, alignment: .trailing)
                 Stepper(value: offset, in: Self.offsetRange, step: Self.offsetStep) { EmptyView() }
@@ -93,11 +93,6 @@ struct AppearanceView: View {
     // MARK: - Formatting
 
     /// "+15 min", "−25 min", "±0 min".
-    static func offsetText(_ minutes: Int) -> String {
-        let sign = minutes > 0 ? "+" : minutes < 0 ? "−" : "±"
-        return String(localized: "\(sign)\(abs(minutes)) min")
-    }
-
     private func time(_ date: Date?) -> String {
         guard let date else { return "—" }
         return date.roundedToMinute.formatted(date: .omitted, time: .shortened)

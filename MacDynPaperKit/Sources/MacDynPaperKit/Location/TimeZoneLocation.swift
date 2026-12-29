@@ -10,7 +10,8 @@ public enum TimeZoneLocation {
         return coordinate(for: identifier, in: table)
     }
 
-    static func coordinate(for identifier: String, in table: String) -> Coordinate? {
+    /// Looks `identifier` up in the text of a `zone.tab` (iOS brings its own copy).
+    public static func coordinate(for identifier: String, in table: String) -> Coordinate? {
         for line in table.split(separator: "\n") where !line.hasPrefix("#") {
             let columns = line.split(separator: "\t")
             guard columns.count >= 3, columns[2] == identifier else { continue }

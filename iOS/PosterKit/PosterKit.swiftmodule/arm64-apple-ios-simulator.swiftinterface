@@ -1,0 +1,33 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.4.4 effective-5.10 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)
+// swift-module-flags: -target arm64-apple-ios27.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -module-name PosterKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.4
+import ExtensionFoundation
+import ExtensionKit
+@_exported import PosterKitObjC
+import Swift
+import UIKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public class PRRenderingConfiguration : ExtensionKit::_SceneConfiguration {
+  public init(_ d: @escaping () -> any PosterKitObjC::PRRenderingDelegate)
+  public var sceneDelegate: any UIKit::UISceneDelegate {
+    get
+  }
+  @objc deinit
+}
+public class PREditingConfiguration : ExtensionKit::_SceneConfiguration {
+  public init(_ d: @escaping () -> any PosterKitObjC::PREditingDelegate)
+  public var sceneDelegate: any UIKit::UISceneDelegate {
+    get
+  }
+  @objc deinit
+}
+public class PRProviderConfiguration<A> : ExtensionFoundation::_Scene, ExtensionKit::_SceneConfigurationProviding {
+  public init(updatingDelegate: any PosterKitObjC::PRUpdatingDelegate, content: @escaping () -> A)
+  public var content: ExtensionKit::_SceneConfigurationGroup {
+    get
+  }
+  @objc deinit
+}

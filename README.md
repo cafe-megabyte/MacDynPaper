@@ -86,17 +86,11 @@ git clone <this repository>
 open MacDynPaper.xcodeproj
 ```
 
-Choose **Product › Run**. That's it: without a team the app is signed to run locally, so you
+Choose the scheme **MacDynPaper** and **Product › Run**. That's it: without a team the app is signed to run locally, so you
 don't need an Apple developer account.
 
 To sign with your own team, choose it in the *Signing & Capabilities* tab of the app and of
 both Quick Look extensions. If Xcode reports that the bundle ID is taken, change it there too.
-
-The version is set in one place, `MARKETING_VERSION` in `Config/Version.xcconfig`; please don't
-change it in a target's *General* tab. Every build gets a new build number (date and time),
-which a pre-action of the scheme writes to `Config/BuildNumber.xcconfig`. To keep the number for
-the next build only, set `KEEP_BUILD_NUMBER = YES` in that file. If you add a scheme, give it
-the same build pre-action.
 
 The project builds offline. Its only third-party code, the update framework
 [Sparkle](https://sparkle-project.org), is included in `Vendor/Sparkle`.
@@ -108,47 +102,11 @@ Xcode's DerivedData instead of a `.build` folder in the project:
 Scripts/swiftpm.sh test
 ```
 
-## Releasing
-
-Everything needed comes with macOS, Xcode and this repository.
-
-**Once:** create the key that signs the updates. The private key goes to your login keychain, the
-public key into the app:
-
-```bash
-Vendor/Sparkle/bin/generate_keys
-/usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $(Vendor/Sparkle/bin/generate_keys -p)" Support/MacDynPaper-Info.plist
-```
-
-Keep a copy of the private key in a safe place (`generate_keys -x <file>` exports it, `-f <file>`
-imports it on another Mac), and never put it into the repository. While the public key is empty,
-the app has no update function.
-
-**For every version:**
-
-1. Raise `MARKETING_VERSION` in `Config/Version.xcconfig`, commit and push.
-2. In Xcode choose *Product › Archive*, then *Distribute App › Direct Distribution*, and export the
-   notarized app, for example to the desktop.
-3. Make the disk image and the update feed. The notes for the update window are optional:
-
-   ```bash
-   Scripts/release.sh ~/Desktop/MacDynPaper.app notes.md
-   ```
-
-4. On GitHub create the release `v<version>`, attach `MacDynPaper.dmg` **and** `appcast.xml`, and
-   publish it as the latest release. Older releases can stay.
-
-Installed copies read `appcast.xml` from the latest release, so a release without it stops the
-updates until the next one.
-
-To update Sparkle itself, run `Scripts/update_sparkle.sh`. It loads the latest release from GitHub
-and checks it; then build, test and commit `Vendor/Sparkle`.
-
 ---
 
 ## How it works
 
-The rest of this page is for the curious and for contributors.
+The rest of this page is for the curious. The full design is in [PLAN.md](PLAN.md).
 
 ### What a dynamic wallpaper stores
 
@@ -183,8 +141,7 @@ inside it.
 
 ### How macOS picks the image
 
-Apple doesn't document this. We measured it with a test wallpaper of 722 numbered images
-(`mdp probe`):
+Apple doesn't document this. We measured it with a test wallpaper of 722 numbered images:
 
 - macOS looks only at the images stored for the current half of the day (afternoon: azimuth
   above 180°) and picks the one whose **altitude** is nearest to the sun's. The azimuth
@@ -198,37 +155,6 @@ The same altitude belongs to different times in these two models, so one file ca
 both. The setting **Sun position in macOS** in every wallpaper view decides which one the
 app writes for: *Automatic* (with location while Location Services are on), *With location*
 or *Without location*. If the pictures change at the wrong times, try the other one.
-
-### Project layout
-
-```
-MacDynPaper/       the app: AppKit lifecycle, SwiftUI window, scheduling, location
-Extensions/        Finder icon and Quick Look preview for exported wallpapers
-MacDynPaperKit/    Swift package with the engine
-  Solar/           sun calculator (NOAA), phase mapping, sun-path fit, macOS' sun model
-  HEIC/            metadata codec, HEIC reader and builder, in-place metadata patcher
-  Wallpaper/       import, daily projection, output files, applying the wallpaper
-  mdp/             command-line tool for testing and diagnosis
-Config/            version, build number and code signing settings
-Scripts/           build number, tests, disk image, release, update of Sparkle
-Support/           Info.plist files, app icon and disk image art
-Vendor/Sparkle/    the update framework and its tools, unchanged
-docs/images/       images for this page
-PLAN.md            the full design: data model, phases, HEIC pipeline, measurements
-```
-
-### The `mdp` tool
-
-`mdp` uses the same engine and the app's data. A few useful commands:
-
-```bash
-Scripts/swiftpm.sh run mdp info <wallpaper.heic>   # metadata and sun-path fit
-Scripts/swiftpm.sh run mdp diagnose     # what macOS shows now and what it should show
-Scripts/swiftpm.sh run mdp probe        # measure where macOS places the sun
-Scripts/swiftpm.sh run mdp weather      # how the weather moves sunrise and sunset
-```
-
-Run `Scripts/swiftpm.sh run mdp` without arguments for the full list.
 
 ### Limitations
 

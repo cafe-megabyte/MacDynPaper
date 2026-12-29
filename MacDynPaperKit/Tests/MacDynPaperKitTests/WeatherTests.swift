@@ -166,3 +166,53 @@ private func overcast(observed: Bool = false, cover: Double = 1) -> [SkySample] 
         #expect(abs((s.midClouds ?? 0) - 0.953) < 1e-9 && s.precipitation == 0.1 && s.fog == 0)
     }
 }
+
+/// When the iOS app asks for background time.
+@Suite struct WeatherScheduleTests {
+    let berlin = Coordinate(latitude: 52.52, longitude: 13.4)
+    var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }
+
+    /// All loads of a day if iOS granted each at once.
+    private func loads(on day: String) throws -> [Double] {
+        let start = calendar.startOfDay(for: try Date(day + "T10:00:00Z", strategy: .iso8601))
+        let end = start.addingTimeInterval(24 * 3_600)
+        var hours: [Double] = [], time = start
+        while true {
+            time = WeatherSchedule.next(after: time, at: berlin, calendar: calendar)
+            guard time < end else { return hours }
+            hours.append(time.timeIntervalSince(start) / 3_600)
+        }
+    }
+
+    @Test func asksOnlyWhenTheWeatherMatters() throws {
+        for (day, night, noon) in [("2026-12-29", 0.0 ..< 4.5, nil), ("2026-03-20", 0.0 ..< 2.5, 9.0 ..< 14.0),
+                                   ("2026-06-21", nil, 7.0 ..< 17.0)] as [(String, Range<Double>?, Range<Double>?)] {
+            let hours = try loads(on: day)
+            print(day, hours.map { ($0 * 10).rounded() / 10 })
+            #expect((6 ... 14).contains(hours.count), "\(day): \(hours)")
+            for quiet in [night, noon].compactMap({ $0 }) { #expect(!hours.contains { quiet.contains($0) }, "\(day): \(hours)") }
+            // For a night without network.
+            #expect(hours.contains { $0 >= 20 && $0 < 21 }, "\(day): \(hours)")
+            #expect(zip(hours, hours.dropFirst()).allSatisfy { $1 - $0 > 0.99 })
+        }
+    }
+
+    /// Loaded in the evening, then offline: the morning still follows the clouds.
+    @Test func eveningForecastLastsThroughAnOfflineNight() throws {
+        let evening = try Date("2026-12-29T19:00:00Z", strategy: .iso8601)
+        let samples = (0 ..< 36).map { SkySample(date: evening.addingTimeInterval(Double($0) * 3_600), observed: false, cloudCover: 1) }
+        let weather = PosterWeather(settings: WeatherSettings(source: .brightSky),
+                                    report: WeatherReport(source: .brightSky, coordinate: berlin, fetched: evening, samples: samples))
+        var settings = PosterSettings(coordinate: berlin, defaultWallpaperID: UUID())
+        settings.weather = weather.settings
+        for hours in [12.5, 21.5] {
+            let time = evening.addingTimeInterval(hours * 3_600)
+            let dimming = try #require(weather.dimming(for: settings, now: time))
+            #expect(dimming.shift(at: time) > 1)
+        }
+    }
+}

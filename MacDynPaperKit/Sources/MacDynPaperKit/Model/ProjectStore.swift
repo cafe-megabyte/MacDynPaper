@@ -95,9 +95,13 @@ public struct ProjectStore: Sendable {
         return project
     }
 
-    /// Moves the project folder to the Trash.
+    /// Moves the project folder to the Trash. iOS has none, so there it is gone at once.
     public func delete(_ id: UUID) throws {
+        #if os(macOS)
         try FileManager.default.trashItem(at: folder(for: id), resultingItemURL: nil)
+        #else
+        try FileManager.default.removeItem(at: folder(for: id))
+        #endif
     }
 
     public func duplicate(_ id: UUID, name: String) throws -> WallpaperProject {

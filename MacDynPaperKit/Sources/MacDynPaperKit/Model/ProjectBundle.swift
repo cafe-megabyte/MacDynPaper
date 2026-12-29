@@ -182,10 +182,13 @@ extension ProjectStore {
             throw error
         }
         // Only decoration: without it, the thumbnail extension draws the icon.
+        // Not on iOS: it takes seconds there, and sending the file loses the icon anyway.
+        #if os(macOS)
         if let light = project.effectiveLightEntry.flatMap({ iconImage(for: $0, in: id) }),
            let dark = project.effectiveDarkEntry.flatMap({ iconImage(for: $0, in: id) }) {
             try? BundleIcon.set(light: light, dark: dark, size: project.pixelSize, on: bundle)
         }
+        #endif
         return bundle
     }
 

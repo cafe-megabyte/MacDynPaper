@@ -19,6 +19,7 @@ usage: mdp <command> [options]
   current                           print the wallpaper URL of every screen
   set <file>                        set any file as wallpaper on every screen
   fixture <out.heic>                write the small dynamic wallpaper used by the tests
+  sample <out.dynpaper>             write the wallpaper that comes with the iOS app
   probe [--samples N] [--interval MIN]
                                     measure where macOS places the sun (interactive)
   probe-file <out.heic>             write the probe wallpaper (722 numbered images) to test by hand
@@ -238,6 +239,10 @@ case "weather":
 case "fixture":
     guard let path = args.first else { fail("fixture needs an output file") }
     try Fixture.write(to: URL(fileURLWithPath: path))
+
+case "sample":
+    guard let path = args.first else { fail("sample needs an output file") }
+    try Sample.write(to: URL(fileURLWithPath: path))
 
 default:
     print(usage)

@@ -1,0 +1,2 @@
+module PosterKitObjC { header "PosterKitObjC.h" export * }
+module Guarded { header "Guarded.h" export * }

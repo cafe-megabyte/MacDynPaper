@@ -10,6 +10,18 @@
 # release (SUFeedURL in Support/MacDynPaper-Info.plist), so every release needs its own appcast.xml.
 # The notes (Markdown) appear in the update window.
 #
+# For every version:
+#   1. Raise MARKETING_VERSION in Config/Version.xcconfig, commit and push.
+#   2. In Xcode: Product > Archive, then Distribute App > Direct Distribution, and export the notarized app.
+#   3. Run this script.
+#   4. On GitHub create the release "v<version>", attach both files and publish it as the latest release.
+#
+# Once, before the first release: create the key that signs the updates, and put its public half into the app.
+#   Vendor/Sparkle/bin/generate_keys
+#   /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey $(Vendor/Sparkle/bin/generate_keys -p)" Support/MacDynPaper-Info.plist
+# Keep a copy of the private key in a safe place (generate_keys -x <file> exports it, -f <file> imports it on
+# another Mac), and never put it into the repository.
+#
 # Works offline. The private key that signs the update is in the login keychain (Vendor/Sparkle/bin/
 # generate_keys). Options for trying the script out:
 #   --test                    accepts an app that is not notarized
@@ -39,7 +51,7 @@ repository=${feed%/releases/latest/download/appcast.xml}
 
 # Mistakes that would only show on other people's Macs.
 [[ "$repository" == https://github.com/*/* && "$repository" != "$feed" ]] || fail "unexpected SUFeedURL: $feed"
-[[ -n "$key" ]] || fail "the app has no public key (SUPublicEDKey), see README, Releasing"
+[[ -n "$key" ]] || fail "the app has no public key (SUPublicEDKey), see the top of this script"
 if [[ -z "${SPARKLE_KEY_FILE:-}" ]]; then
   [[ "$("$SPARKLE/generate_keys" -p)" == "$key" ]] || fail "the private key in the keychain does not belong to the app's public key"
 fi

@@ -1,0 +1,39 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.4.4 effective-5.10 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)
+// swift-module-flags: -target arm64-apple-ios27.0-simulator -enable-objc-interop -enable-library-evolution -language-mode 5 -module-name ExtensionKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4.4
+import ExtensionFoundation
+import Foundation
+import Swift
+import UIKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public struct _Role {
+}
+public protocol _SceneConfiguration {
+  var sceneDelegate: any UIKit::UISceneDelegate { get }
+  var role: ExtensionKit::_Role { get }
+}
+extension ExtensionKit::_SceneConfiguration {
+  public var role: ExtensionKit::_Role {
+    get
+  }
+}
+public struct _SceneConfigurationGroup {
+}
+public protocol _SceneConfigurationProviding {
+  var content: ExtensionKit::_SceneConfigurationGroup { get }
+}
+public struct _AnySceneConfiguration : ExtensionKit::_SceneConfiguration {
+  public init<A>(erasing: A) where A : ExtensionKit::_SceneConfiguration
+  public var sceneDelegate: any UIKit::UISceneDelegate {
+    get
+  }
+  public var role: ExtensionKit::_Role {
+    get
+  }
+}
+extension ExtensionFoundation::_AppExtension where Self.Body : ExtensionKit::_SceneConfigurationProviding {
+  public static func main() throws
+}

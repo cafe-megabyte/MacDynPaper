@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import os
 
@@ -59,3 +60,4 @@ public enum WallpaperApplier {
         NSScreen.screens.map { NSWorkspace.shared.desktopImageURL(for: $0) }
     }
 }
+#endif
