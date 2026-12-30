@@ -10,6 +10,8 @@ struct Surroundings {
     let isDimmed: Bool
     /// Something covers the wallpaper: iOS says so, or an app is open.
     let isCovered: Bool
+    /// The lock screen is visible, not the home screen or the way there.
+    let isLockScreen: Bool
     /// iOS only takes a still image of this instance.
     let isSnapshot: Bool
     /// Shown in the gallery, not as the wallpaper.
@@ -27,6 +29,7 @@ struct Surroundings {
         isDimmed = value("isLowLuminance")?.boolValue ?? false || value("luminance")?.intValue == 0
         isSnapshot = value("isSnapshot")?.boolValue ?? false
         isPreview = value("isPreview")?.boolValue ?? false
+        isLockScreen = value("unlockProgress")?.doubleValue ?? 0 == 0
         isCovered = value("isWallpaperObscured")?.boolValue ?? false || Self.isAppInFront(of: renderer)
         details = ["isSnapshot", "isPreview", "isEditorPreview", "isFloatingViewSnapshot", "isLowLuminance", "isWallpaperObscured",
                    "backlightProgress", "luminance", "unlockProgress", "significantEventsCounter"]

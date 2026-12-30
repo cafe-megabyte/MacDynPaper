@@ -97,6 +97,8 @@ private extension PosterEvent.Kind {
         case .ended: String(localized: "Ended")
         case .snapshotFailed: String(localized: "Still image failed")
         case .snapshotDone: String(localized: "Still image saved")
+        case .prepared: String(localized: "Next image prepared")
+        case .stillRequested: String(localized: "Still image requested")
         case .process: String(localized: "New process")
         case .chosen: String(localized: "Wallpaper chosen")
         case .weather: String(localized: "Weather loaded")

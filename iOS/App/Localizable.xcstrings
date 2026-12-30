@@ -724,6 +724,16 @@
         }
       }
     },
+    "Next image prepared" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Bild vorbereitet"
+          }
+        }
+      }
+    },
     "Night" : {
       "localizations" : {
         "de" : {
@@ -1030,6 +1040,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Standbild für iOS"
+          }
+        }
+      }
+    },
+    "Still image requested" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standbild angefordert"
           }
         }
       }

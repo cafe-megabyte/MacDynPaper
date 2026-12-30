@@ -8,6 +8,8 @@ public struct PosterEvent: Codable, Hashable, Sendable {
         case screenOn, screenOff
         /// The next image became due while the wallpaper was visible.
         case overdue
+        /// The next image is ready and will appear on time, even while iOS suspends the poster.
+        case prepared
         /// An app or something else no longer covers, or now covers, the wallpaper.
         case uncovered, covered
         case ended
@@ -15,6 +17,8 @@ public struct PosterEvent: Codable, Hashable, Sendable {
         case snapshotFailed
         /// iOS took and saved one.
         case snapshotDone
+        /// The poster asked iOS for new ones.
+        case stillRequested
         /// The first event of each process.
         case process
         /// Another wallpaper was chosen in the editor of iOS.

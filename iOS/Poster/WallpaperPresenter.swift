@@ -13,6 +13,8 @@ final class WallpaperPresenter {
     private static var isLogging = (try? PosterStore.shared()?.loadSettings())?.logs ?? true
     /// An image due this soon counts as due, or it would change right after somebody looks.
     private static let tolerance: TimeInterval = 5
+    /// How far ahead the next image gets ready. Nobody looks at the wallpaper for longer.
+    private static let foresight: TimeInterval = 5 * 60
 
     private let view: WallpaperView
     /// Chosen in the editor; `nil` means the default one.
@@ -21,10 +23,12 @@ final class WallpaperPresenter {
     private let scale: Double
     let instance = String(UUID().uuidString.prefix(4))
     private var shownFile: URL?
-    private var shownNumber: Int?
+    private(set) var shownNumber: Int?
     /// From when on any sign of life from iOS is a reason to look again: when the next image is due.
     /// After an error that is soon: right after a restart, the data may only become readable with the first unlock.
     private(set) var nextAttempt: Date?
+    /// Lies on the view already and fades in when it is due.
+    private var next: Content?
 
     init(view: WallpaperView, wallpaper: UUID?, scale: Double = 1) {
         self.view = view
@@ -68,8 +72,10 @@ final class WallpaperPresenter {
         return Content(file: file, size: wallpaper.size, number: index + 1, count: entries.count, slot: slot, showsDetails: settings.showsDetails, source: source)
     }
 
-    /// Shows the due image. `fading` only if somebody sees the change.
-    func refresh(_ kind: PosterEvent.Kind, dimmed: Bool, fading: Bool = false, note: String? = nil) {
+    /// Shows the due image. `fading` only if somebody sees the change. Returns whether the image changed.
+    @discardableResult
+    func refresh(_ kind: PosterEvent.Kind, dimmed: Bool, fading: Bool = false, note: String? = nil) -> Bool {
+        let before = shownFile
         var event = PosterEvent(kind, instance: instance)
         event.note = note
         event.shown = shownNumber
@@ -81,25 +87,64 @@ final class WallpaperPresenter {
             event.next = content.slot.end
             nextAttempt = content.slot.end
             if content.file != shownFile {
-                let began = CACurrentMediaTime()
-                // Decoded here and now: the image must be complete before iOS shows or photographs the view.
-                let reader = try HEICReader(url: content.file)
-                let pixels = Int(Double(max(content.size.width, content.size.height)) * scale)
-                let image = try scale < 1 ? reader.image(at: 0, maxPixelSize: pixels) ?? reader.image(at: 0) : reader.image(at: 0)
-                event.loadSeconds = CACurrentMediaTime() - began
-                view.show(image, fading: fading && shownFile != nil && WallpaperView.mayFade)
+                if let next, next.file == content.file, next.slot.start <= event.date {
+                    view.turnToNext()
+                } else {
+                    let began = CACurrentMediaTime()
+                    let image = try image(of: content)
+                    event.loadSeconds = CACurrentMediaTime() - began
+                    view.show(image, details: nil, fading: fading && shownFile != nil && WallpaperView.mayFade)
+                }
                 shownFile = content.file
                 shownNumber = content.number
             }
             view.show(details: content.showsDetails ? details(of: content, event) : nil)
+            discardNext()
         } catch {
             let message = Self.describe(error)
             event.error = message
             nextAttempt = event.date.addingTimeInterval(2)
             // Better an old image than none. Without any, the wallpaper itself says what is wrong.
-            if shownFile == nil { view.show(details: "iDynPaper\n\(message)") }
+            if shownFile == nil { view.show(nil, details: "iDynPaper\n\(message)", fading: false) }
         }
         Self.record(event)
+        return shownFile != before
+    }
+
+    /// Decoded here and now: the image must be complete before iOS shows or photographs the view.
+    private func image(of content: Content) throws -> CGImage {
+        let reader = try HEICReader(url: content.file)
+        let pixels = Int(Double(max(content.size.width, content.size.height)) * scale)
+        return try scale < 1 ? reader.image(at: 0, maxPixelSize: pixels) ?? reader.image(at: 0) : reader.image(at: 0)
+    }
+
+    /// Gets the next image ready, if it is due soon. It then appears on time, though iOS suspends the
+    /// poster long before.
+    func prepareNext() {
+        guard next == nil, shownFile != nil, let date = nextAttempt, date.timeIntervalSinceNow < Self.foresight,
+              let content = try? content(at: date.addingTimeInterval(0.5)), content.file != shownFile,
+              let image = try? image(of: content) else { return }
+        let event = PosterEvent(.prepared, instance: instance)
+        view.prepare(image, details: content.showsDetails ? details(of: content, event) : nil,
+                     in: max(0, content.slot.start.timeIntervalSinceNow), fading: WallpaperView.mayFade)
+        next = content
+        note(.prepared, note: "#\(content.number) at \(content.slot.start.formatted(.iso8601.time(includingFractionalSeconds: false)))")
+    }
+
+    /// Nobody sees the wallpaper any more. If the next image has appeared by now, it stays.
+    func finish() {
+        if let next, next.slot.start <= Date() {
+            view.turnToNext()
+            shownFile = next.file
+            shownNumber = next.number
+        }
+        discardNext()
+        view.finishFade()
+    }
+
+    private func discardNext() {
+        next = nil
+        view.discardNext()
     }
 
     private static func describe(_ error: any Error) -> String {
@@ -108,9 +153,6 @@ final class WallpaperPresenter {
         let cause = (error.userInfo[NSUnderlyingErrorKey] as? NSError).map { " (\($0.domain) \($0.code))" } ?? ""
         return "\(error.localizedDescription) \(error.domain) \(error.code)\(cause)"
     }
-
-    /// Ends a running cross-fade, because nobody sees it any more.
-    func finishFade() { view.finishFade() }
 
     /// Notes something that changes nothing on the wallpaper.
     func note(_ kind: PosterEvent.Kind, dimmed: Bool? = nil, note: String? = nil, error: String? = nil) {

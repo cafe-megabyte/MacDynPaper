@@ -10,9 +10,12 @@ import UIKit
 /// its own. POSTERKIT.md §3 says why.
 ///
 /// It sleeps whenever it can, and nothing wakes it: it looks for the due image when the screen goes on,
-/// when an app closes, and at every start. While the iPhone is locked, nothing changes. iOS then shows
-/// its own still image of the poster and ends the poster itself as soon as the screen goes on, because
-/// only Apple's wallpapers may draw there (POSTERKIT.md §8).
+/// when an app closes, and at every start. If the next change comes while somebody is looking, it is on the
+/// screen already and appears by itself (``WallpaperView``).
+///
+/// While the iPhone is locked, nothing changes. iOS then shows its own still image of the poster and ends
+/// the poster itself as soon as the screen goes on, because only Apple's wallpapers may draw there
+/// (POSTERKIT.md §8). So the poster asks for a new still image whenever that one is old.
 ///
 /// `nextWakeDate` would wake it for every change, but does harm: iOS then throws away its still images and
 /// only takes a new one of what is visible. From the home screen or in the dark there is none for the lock
@@ -23,10 +26,15 @@ final class Renderer: NSObject, PRRenderingDelegate {
     private var choice: Choice.Tracker?
     /// The screen just went on, or the poster just started.
     private var isSettling = false
+    private weak var renderer: PRRenderer?
+    private var stillRequest: Timer?
+    /// The image on the still image for the lock screen, as far as this instance knows.
+    private var stillNumber: Int?
 
     func renderer(_ renderer: PRRenderer, didInitializeWithEnvironment environment: Any) {
         let now = Surroundings(environment, renderer: renderer)
         last = now
+        self.renderer = renderer
         let choice = Choice.Tracker(environment)
         self.choice = choice
         let presenter = WallpaperPresenter(view: .fill(renderer.backgroundView), wallpaper: choice.id)
@@ -45,9 +53,9 @@ final class Renderer: NSObject, PRRenderingDelegate {
         // The instance on screen stays the same when the editor saves another choice.
         if choice?.update(environment) == true {
             presenter.wallpaperID = choice?.id
-            return presenter.refresh(.chosen, dimmed: now.isDimmed)
+            return refresh(.chosen, dimmed: now.isDimmed)
         }
-        if now.isDimmed && !before.isDimmed || now.isCovered && !before.isCovered { presenter.finishFade() }
+        if now.isDimmed && !before.isDimmed || now.isCovered && !before.isCovered { presenter.finish() }
         if now.isDimmed {
             if !before.isDimmed { presenter.note(.screenOff, dimmed: true, note: now.details) }
             return
@@ -61,14 +69,42 @@ final class Renderer: NSObject, PRRenderingDelegate {
             return
         }
         guard !isSettling else { return }
+        if now.isLockScreen, !before.isLockScreen { requestStillIfOld() }
         if before.isCovered {
-            presenter.refresh(.uncovered, dimmed: false)
+            refresh(.uncovered)
         } else if let due = presenter.nextAttempt, due <= Date() {
-            presenter.refresh(.overdue, dimmed: false, fading: true)
+            refresh(.overdue, fading: true)
         } else {
             return
         }
         giveSignOfLife()
+    }
+
+    /// Shows the due image and prepares for the next one.
+    private func refresh(_ kind: PosterEvent.Kind, dimmed: Bool = false, fading: Bool = false) {
+        guard let presenter else { return }
+        if presenter.refresh(kind, dimmed: dimmed, fading: fading) {
+            requestStill(after: fading ? WallpaperView.fadeDuration : 0)
+        } else {
+            requestStillIfOld()
+        }
+        if !dimmed { presenter.prepareNext() }
+    }
+
+    /// iOS only takes the one for the lock screen while that is visible, unlocked and at rest for about a second.
+    /// If it was too short last time, this is the next chance.
+    private func requestStillIfOld() {
+        if let last, last.isLockScreen, stillNumber != presenter?.shownNumber { requestStill(after: 0) }
+    }
+
+    /// Asks iOS for new still images. It keeps the old ones until it has them (POSTERKIT.md §8).
+    private func requestStill(after delay: TimeInterval) {
+        stillRequest?.invalidate()
+        stillRequest = .scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            guard let self, let renderer, let last, !last.isDimmed, renderer.responds(to: #selector(PRRenderer.noteContentSignificantlyChanged)) else { return }
+            renderer.noteContentSignificantlyChanged()
+            presenter?.note(.stillRequested, note: last.details)
+        }
     }
 
     /// If the iPhone is locked, iOS ends the poster within a tenth of a second. What must not be cut short,
@@ -80,7 +116,12 @@ final class Renderer: NSObject, PRRenderingDelegate {
             guard let self else { return }
             isSettling = false
             guard let last, !last.isDimmed else { return }
-            if refreshing { presenter?.refresh(.screenOn, dimmed: false, fading: !last.isCovered) }
+            if refreshing {
+                refresh(.screenOn, fading: !last.isCovered)
+            } else {
+                requestStillIfOld()
+                presenter?.prepareNext()
+            }
             giveSignOfLife()
         }
     }
@@ -98,6 +139,7 @@ final class Renderer: NSObject, PRRenderingDelegate {
 
     @objc(renderer:completedSnapshotForHandle:)
     func snapshotDone(_ renderer: PRRenderer, handle: Any) {
+        if let last, last.isLockScreen, !last.isDimmed { stillNumber = presenter?.shownNumber }
         // Tells which image iOS now keeps, and for which screen.
         presenter?.note(.snapshotDone, note: last?.details)
     }

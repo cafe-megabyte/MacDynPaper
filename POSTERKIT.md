@@ -27,7 +27,7 @@ PosterKit is private API. Anything here can change with any iOS update, and App 
 3. **iOS suspends the poster process a few seconds after the last event, but keeps rendering its layers.** An endless animation therefore runs forever, even behind an open app, and no timer of ours can stop it. Every animation must be finite. 🖥
 4. The app can hand configurations to the wallpaper, and the user can pick one while setting it. 🖥
 5. iOS can wake the poster at an exact time and can deliver taps. 🖥 But a wake-up costs the still image for the locked phone (§8). 📱
-6. On a **locked** phone with the screen on, only Apple's posters run live. Ours is killed at once, and iOS shows a stored still image. 📱
+6. On a **locked** phone with the screen on, only Apple's posters run live. Ours is killed at once, and iOS shows a stored still image. 📱 The poster can ask for a new one with `noteContentSignificantlyChanged` (§8). 🖥
 
 ---
 
@@ -157,6 +157,8 @@ This is a side effect, not an API. Use it as a shortcut only, never as the only 
 - After a restart of the simulator the poster comes back by itself. 🖥
 - If the poster process is killed, iOS starts it again within seconds. 🖥
 - A cross-fade needs no second layer: set `contents` of a `CALayer` to the new image and add a finite `CABasicAnimation` for `contents` from the old one. Started in a wake-up on the home screen, it ran smoothly to the end. 🖥
+- **A change can be put on the screen in advance.** Lay the next image on top, with a finite `opacity` animation from 0 to 1 whose `beginTime` lies in the future and whose `fillMode` is `.backwards`. The render server starts it on time while the poster process is suspended. Tested on the home screen, 53 s ahead. While it waited, both `backboardd` and the poster used 0.0 % CPU. 🖥 Take it away when the screen goes off or an app covers the wallpaper, unless it has begun.
+- An ordinary timer is no help: the process is suspended a few seconds after the last event, and the timer only fires with the next one. 🖥
 - Reinstalling the app while its poster is active switches the phone to the previous wallpaper. The configuration stays in the switcher. 🖥
 - A poster that crashes at every start is given up after about 15 attempts, and iOS uses another wallpaper. 🖥
 - Deleting the app removes the poster and restores the previous wallpaper. 🖥
@@ -196,9 +198,9 @@ Someone else's figures from a real iPhone point the same way 🌐 ([source][iceo
 6. **Cap the frame rate** (`preferredFrameRateRange`, 30 fps is plenty for slow motion).
 7. **Snapshots are still images.** With `isSnapshot`, never start a motion.
 8. **Respect the user:** no motion with Reduce Motion or Low Power Mode.
-9. **Never poll.** Look at the clock whenever iOS calls anyway, or ask for `nextWakeDate` (section 7, but mind “Locked iPhone” in §8).
+9. **Never poll.** Look at the clock whenever iOS calls anyway, put the next change on the screen in advance, or ask for `nextWakeDate` (section 7, but mind “Locked iPhone” in §8).
 
-iDynPaper has a single motion, the cross-fade in `WallpaperView.swift`.
+iDynPaper has a single motion, the cross-fade in `WallpaperView.swift`, which may be put there before its time (see above).
 
 ---
 
@@ -313,19 +315,26 @@ Also present: `attachments`, `posterRole`, `extendRenderSessionForReason:` and `
 **Two kinds of stored still images**, in PosterBoard's `PRBPosterExtensionDataStore/…/configurations/<id>/versions/0/`: 🖥
 - `RuntimeSnapshot-…-lock.atx` and `…-home.atx` come from the live instance after each change. If the wake-up comes while the *home screen* is visible, only `home` is renewed, and the `lock` file **disappears**.
 - `scratch/SnapshotCache.cachedb` is what the switcher shows. It dates from when the wallpaper was set up, and stays that old over any number of changes. Opening the switcher on the running wallpaper renews it.
-- `-[PRRenderer noteContentSignificantlyChanged]` renews neither (compared with and without the call).
+- **`-[PRRenderer noteContentSignificantlyChanged]` renews them, and keeps the old file until the new one is there.** An earlier note here said it does nothing; that check probably looked too soon, see the waiting times below. Changing `preferredProminentColor`, `averageColor`, `timeColor`, `statusBarTintColor` or adding a window does not have this effect. 🖥
 - With the poster kept from running, the simulator's lock screen shows a plain colour or black, not one of these images.
-- Without `nextWakeDate`, neither file is ever renewed: not by drawing another image, turning the screen off and on, going to the home screen, or a new process. Only choosing the wallpaper again in the switcher did it. 🖥
+- Without `nextWakeDate` or that call, neither file is ever renewed: not by drawing another image, turning the screen off and on, going to the home screen, or a new process. Only choosing the wallpaper again in the switcher did it. 🖥
+
+**When iOS takes them.** SpringBoard logs its reasons (subsystem `com.apple.PaperBoardUI`, messages with `[lock]` or `[home]`): 🖥
+- `Variant home is not the active variant (lock)`: only the visible screen gets a new image. The request for the other one is dropped, so ask again when it is visible.
+- `Lock variant needs screen to be on`: never in the dark. `hideDimmingLayer` does not change that.
+- `is in extended render session`: PosterKit holds such a session itself after the screen goes on (`ScreenWake`) and after unlocking (`FinishUnlock`). A poster that starts with the screen already on is through after 0.9 s, and the image is there 1.3 to 1.4 s after the start. If the process survived the dark, it takes about 4 s.
+- With `nextWakeDate` (`significant event`) it deletes the old files at once, before any of these checks. That is the whole harm.
+- If the user swipes to the home screen too soon, the old `lock` image stays, and the next request gets it.
 
 **Locked iPhone: a third-party poster is not allowed to draw there.**
 - While the phone is locked and the screen is on, iOS kills the live process (SIGKILL, no crash report) about 0.1 s after it started and starts the next one, about every 0.2 s until the phone is unlocked. 138 times within five minutes of testing. With the screen dark it stays alive. 📱
 - Likely reason: every poster of Apple's has the private entitlement `com.apple.QuartzCore.secure-mode`, and ours cannot have it. SpringBoard and backboardd contain `Process detected doing insecure drawing while in secure mode` and `reportAndKillInsecureProcesses`. `UIApplicationShowsViewsWhileLocked` and `UIApplicationSystemWindowsSecureKey` in the Info.plist are not enough. 🔎 The connection itself is not proven. ❓
 - So the locked phone only ever shows the stored `lock` still image. If it is missing, there is a **plain colour**. 📱
 - `nextWakeDate` makes iOS drop the stored images first and then take a new one of what is visible. In the dark that fails, on the home screen only `home` comes back. Either way, the locked phone then shows the plain colour. 🖥📱
-- iDynPaper therefore never asks to be woken and changes the image when the screen goes on, an app closes or the poster starts. With the poster kept from running, the simulator then shows the last still image instead of the plain colour. 🖥 The price: that image gets old (see above).
+- iDynPaper therefore never asks to be woken. It changes the image when the screen goes on, an app closes or the poster starts, and then asks for a new still image. With the poster kept from running, the simulator shows the last still image instead of the plain colour, and 1.4 s after it may run again, that image is up to date. 🖥
 - The simulator is never really locked. To imitate it, kill the poster process in a loop while turning the screen on.
 - **Confirmed on the phone:** without `nextWakeDate`, the locked phone shows the last `lock` image instead of a plain colour, even after dark image changes. No snapshot failed. 📱
-- **But that image does not renew itself.** At 16:54 the locked phone still showed image 11, drawn at 16:49:38, although image 12 had been live and unlocked for 13 s from 16:50:05 on. No live instance took a still image in those five minutes. 📱
+- **But that image does not renew itself**, without `noteContentSignificantlyChanged`. At 16:54 the locked phone still showed image 11, drawn at 16:49:38, although image 12 had been live and unlocked for 13 s from 16:50:05 on. No live instance took a still image in those five minutes. 📱
 - While dark and locked, iOS refreshed the images from separate `isSnapshot` instances (24 of them, images 12 and 13). The lock screen did not use those. 📱
 - Once, with `nextWakeDate` still in use, the phone took a still image 1.3 s after unlocking. 📱 Unknown for which screen. ❓
 
@@ -350,7 +359,7 @@ We found **no public project that ships a working third-party poster extension**
 - [x] Memory limit of the poster process on the phone: use plus rest is about 149 MB in most events and about 229 MB in some, and over 3 GB for the editor. 📱
 - [ ] App-in-front hint and suspension timing on the phone. ❓ `nextWakeDate` works there, locked and with the Always-On display dimmed: four wake-ups within 0.1 s, two later ones about 90 s late. 📱
 - [x] Which image does the phone show before unlocking, and how do the poster's processes end there? See “Locked iPhone” in §8. 📱
-- [ ] When does the phone renew the still image for the lock screen without `nextWakeDate`? Not by unlocking, see “Locked iPhone” in §8. 📱 Is there a safe moment to renew it on purpose? ❓
+- [ ] Does `noteContentSignificantlyChanged` renew the still image for the lock screen on the phone as well, and how long must the unlocked lock screen be visible? 1.3 to 1.4 s in the simulator, see “When iOS takes them” in §8. ❓
 - [ ] Always-On display: what exactly may be drawn while `isLowLuminance` is set? ❓
 - [ ] Battery use on the phone, ideally with Instruments. ❓
 - [ ] Can the app trigger a refresh of dynamic descriptors? ❓

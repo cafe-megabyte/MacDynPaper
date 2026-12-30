@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly) UIView *backgroundView, *foregroundView, *floatingView;
 /// The block gets a mutable copy of the preferences. Check every selector on it before use.
 - (void)updatePreferences:(void (NS_NOESCAPE ^)(NSObject *preferences))block;
+- (void)noteContentSignificantlyChanged;
 @end
 @interface PREditor : NSObject @end
 @interface PREditingLook : NSObject
