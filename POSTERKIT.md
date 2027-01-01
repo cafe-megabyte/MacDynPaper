@@ -2,7 +2,7 @@
 
 What we learned while building a third-party lock screen / home screen wallpaper for iOS with Apple's private `PosterKit` framework: no jailbreak, no exploit, no private entitlement, ordinary development signing.
 
-Last updated: 2026-12-29. Tested with Xcode 27.3 (27C47) and iOS 27.3.
+Last updated: 2027-01-01. Tested with Xcode 27.3 (27C47) and iOS 27.3.
 
 The findings come from building **iDynPaper** (`iOS/`), the wallpapers of MacDynPaper on an iPhone, and from experiments with animated wallpapers before it. How iDynPaper is built and why is in §3; how its app and its poster work together is described in the code, starting with `PosterStore.swift` and `Poster.swift`.
 
@@ -323,8 +323,9 @@ Also present: `attachments`, `posterRole`, `extendRenderSessionForReason:` and `
 - `Variant home is not the active variant (lock)`: only the visible screen gets a new image. The request for the other one is dropped, so ask again when it is visible.
 - `Lock variant needs screen to be on`: never in the dark. `hideDimmingLayer` does not change that.
 - `is in extended render session`: PosterKit holds such a session itself after the screen goes on (`ScreenWake`) and after unlocking (`FinishUnlock`). A poster that starts with the screen already on is through after 0.9 s, and the image is there 1.3 to 1.4 s after the start. If the process survived the dark, it takes about 4 s.
+- Most of that 0.9 s is a pause: after its last session, PosterKit holds on to it for another 0.75 s (`PRRenderingSessionLingerInterval`), in case the next one follows. 🔎 It does so **in our process**, with a block in `PRPosterRuntimeCoordinator._sessionExtensionsLingerBlock`. Running that block early and asking for the image 0.25 s after the start brings it after 0.56 to 0.62 s instead of 1.19 to 1.26 s (12 starts each). 🖥 `iOS/Poster/RenderPause.m` does this. The old file stays until the new one is there, also if the process is killed in between. 🖥 Not before 0.25 s, because iOS has ended the poster of a locked phone by then: the next process follows 0.16 s after the start in the median, 0.2 s at the 95th percentile. 📱
 - With `nextWakeDate` (`significant event`) it deletes the old files at once, before any of these checks. That is the whole harm.
-- If the user swipes to the home screen too soon, the old `lock` image stays, and the next request gets it.
+- If the user swipes to the home screen too soon, the old `lock` image stays, and the next request gets it. This is common: in three days on a phone, before the pause was cut short, the image was old at 90 unlocks and only 36 of them renewed it. 38 times the user was gone within 0.5 s, 16 times before the image was taken. 📱
 
 **Locked iPhone: a third-party poster is not allowed to draw there.**
 - While the phone is locked and the screen is on, iOS kills the live process (SIGKILL, no crash report) about 0.1 s after it started and starts the next one, about every 0.2 s until the phone is unlocked. 138 times within five minutes of testing. With the screen dark it stays alive. 📱
@@ -359,7 +360,8 @@ We found **no public project that ships a working third-party poster extension**
 - [x] Memory limit of the poster process on the phone: use plus rest is about 149 MB in most events and about 229 MB in some, and over 3 GB for the editor. 📱
 - [ ] App-in-front hint and suspension timing on the phone. ❓ `nextWakeDate` works there, locked and with the Always-On display dimmed: four wake-ups within 0.1 s, two later ones about 90 s late. 📱
 - [x] Which image does the phone show before unlocking, and how do the poster's processes end there? See “Locked iPhone” in §8. 📱
-- [ ] Does `noteContentSignificantlyChanged` renew the still image for the lock screen on the phone as well, and how long must the unlocked lock screen be visible? 1.3 to 1.4 s in the simulator, see “When iOS takes them” in §8. ❓
+- [x] Does `noteContentSignificantlyChanged` renew the still image for the lock screen on the phone as well, and how long must the unlocked lock screen be visible? Yes, 1.2 to 1.4 s after the start in nearly all cases. 📱
+- [ ] Does ending PosterKit's pause early (“When iOS takes them” in §8) halve that on the phone as well? The log then says `pause ended after … ms`. ❓
 - [ ] Always-On display: what exactly may be drawn while `isLowLuminance` is set? ❓
 - [ ] Battery use on the phone, ideally with Instruments. ❓
 - [ ] Can the app trigger a refresh of dynamic descriptors? ❓

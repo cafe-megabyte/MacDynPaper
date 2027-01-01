@@ -2,6 +2,7 @@ import ExtensionFoundation
 import ExtensionKit
 import MacDynPaperKit
 import PosterKit
+import RenderPause
 import UIKit
 
 /// The wallpaper on the lock and home screen.
@@ -41,7 +42,10 @@ final class Renderer: NSObject, PRRenderingDelegate {
         self.presenter = presenter
         let isLive = !now.isSnapshot && !now.isPreview
         presenter.refresh(isLive ? .started : .snapshot, dimmed: now.isDimmed, note: now.details)
-        if isLive, !now.isDimmed { settle() }
+        if isLive, !now.isDimmed {
+            settle()
+            hurryStill()
+        }
     }
 
     /// During a transition this comes with every frame, so it only reacts to the edges.
@@ -98,12 +102,26 @@ final class Renderer: NSObject, PRRenderingDelegate {
     }
 
     /// Asks iOS for new still images. It keeps the old ones until it has them (POSTERKIT.md §8).
-    private func requestStill(after delay: TimeInterval) {
+    private func requestStill(after delay: TimeInterval, note: String? = nil) {
         stillRequest?.invalidate()
         stillRequest = .scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
             guard let self, let renderer, let last, !last.isDimmed, renderer.responds(to: #selector(PRRenderer.noteContentSignificantlyChanged)) else { return }
             renderer.noteContentSignificantlyChanged()
-            presenter?.note(.stillRequested, note: last.details)
+            presenter?.note(.stillRequested, note: [note, last.details].compactMap { $0 }.joined(separator: ", "))
+        }
+    }
+
+    /// Right after the start, the iPhone may just have been unlocked. Then every moment counts: with the swipe to
+    /// the home screen, the chance for the still image is gone. So this asks as soon as it is clear that iOS
+    /// lets the poster live, and as soon as iOS is ready to take the image.
+    private func hurryStill() {
+        let start = Date()
+        Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] timer in
+            let time = Date().timeIntervalSince(start)
+            guard let self, let renderer, let last, last.isLockScreen, !last.isDimmed, time < 1 else { return timer.invalidate() }
+            guard time >= 0.25, IDPEndRenderPause(renderer) else { return }
+            timer.invalidate()
+            requestStill(after: 0, note: "pause ended after \(Int(time * 1000)) ms")
         }
     }
 
@@ -119,7 +137,8 @@ final class Renderer: NSObject, PRRenderingDelegate {
             if refreshing {
                 refresh(.screenOn, fading: !last.isCovered)
             } else {
-                requestStillIfOld()
+                // Unless it was quicker.
+                if stillRequest == nil { requestStillIfOld() }
                 presenter?.prepareNext()
             }
             giveSignOfLife()

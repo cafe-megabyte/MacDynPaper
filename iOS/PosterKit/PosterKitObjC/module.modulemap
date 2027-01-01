@@ -1,2 +1,3 @@
 module PosterKitObjC { header "PosterKitObjC.h" export * }
 module Guarded { header "Guarded.h" export * }
+module RenderPause { header "RenderPause.h" export * }
