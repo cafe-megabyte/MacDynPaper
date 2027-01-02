@@ -60,6 +60,9 @@ in Madrid in June.
 - **Invisible.** MacDynPaper runs in the background with no Dock icon and no menu bar item.
   Open it again from the Applications folder or Spotlight when you want to change
   something.
+- **Tidy.** macOS keeps a large copy of every wallpaper picture it has shown and never deletes it,
+  which can add up to many gigabytes. MacDynPaper deletes the copies of its own wallpapers that are
+  no longer in use, once you allow it. You can turn that off.
 - **Private.** Your location stays on your Mac. The map and place search in
   the location settings load data from Apple. If you turn on the weather, the service you choose
   gets your location, rounded to about 1 km. Once a day MacDynPaper asks GitHub for a new

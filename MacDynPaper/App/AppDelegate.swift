@@ -85,6 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         windowController?.showWindow(nil)
         windowController?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        // Later, so that questions about opened files come first.
+        Task { model.offerCacheAccess() }
     }
 
     private func showPreview(_ show: Bool) {

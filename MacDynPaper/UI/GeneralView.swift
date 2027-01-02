@@ -46,6 +46,10 @@ struct GeneralView: View {
                 }
             }
 
+            Section("Storage") {
+                StorageView()
+            }
+
             Section("Appearance") {
                 AppearanceView()
             }

@@ -44,9 +44,22 @@ public struct ProjectionStamp: Codable, Hashable, Sendable {
     }
 }
 
+/// An output that is no longer the wallpaper. macOS may still have images of it in its cache (PLAN §19).
+public struct RetiredOutput: Codable, Hashable, Sendable {
+    /// File name in `Output/`.
+    public var file: String
+    public var since: Date
+
+    public init(file: String, since: Date) {
+        self.file = file
+        self.since = since
+    }
+}
+
 public struct AppSettings: Codable, Hashable, Sendable {
     public enum LocationMode: String, Codable, Sendable { case automatic, manual }
     public enum PauseReason: String, Codable, Sendable { case user, invalidProject }
+    public enum CacheAccess: String, Codable, Sendable { case granted, denied }
 
     public var activeProjectID: UUID?
     public var locationMode: LocationMode
@@ -77,6 +90,17 @@ public struct AppSettings: Codable, Hashable, Sendable {
         get { weatherStored ?? WeatherSettings() }
         set { weatherStored = newValue }
     }
+    /// Cleaning up macOS' wallpaper cache (PLAN §19); `nil` (not stored) means on.
+    public var cleansWallpaperCacheStored: Bool?
+    public var cleansWallpaperCache: Bool {
+        get { cleansWallpaperCacheStored ?? true }
+        set { cleansWallpaperCacheStored = newValue }
+    }
+    /// Whether macOS lets the app into its cache; `nil` = the user has not been asked yet.
+    public var cacheAccess: CacheAccess?
+    /// The outputs whose cached images are to be deleted, oldest first.
+    public private(set) var retiredOutputsStored: [RetiredOutput]?
+    public var retiredOutputs: [RetiredOutput] { retiredOutputsStored ?? [] }
     /// `false` until the app has run once (first-run flow).
     public var hasLaunchedBefore: Bool
 
@@ -86,6 +110,27 @@ public struct AppSettings: Codable, Hashable, Sendable {
     }
 
     public var isPaused: Bool { pauseReason != nil }
+
+    /// How long an output is remembered after it was replaced: a Space or display that still has it
+    /// can make macOS cache its images again, hours after they were deleted.
+    static let retirementPeriod: TimeInterval = 7 * 24 * 3_600
+    /// Only reached if the cache can't be cleaned, for example without access.
+    static let maxRetiredOutputs = 1_000
+
+    /// Makes `file` the current output. The one before the previous one retires.
+    public mutating func setCurrentOutput(_ file: String, at date: Date = Date()) {
+        if cleansWallpaperCache, let retired = previousOutputFile {
+            retiredOutputsStored = (retiredOutputs + [RetiredOutput(file: retired, since: date)]).suffix(Self.maxRetiredOutputs)
+        }
+        previousOutputFile = currentOutputFile
+        currentOutputFile = file
+    }
+
+    /// Forgets the retired outputs without cached images, once macOS no longer makes new ones.
+    public mutating func forgetRetiredOutputs(cleaned: Set<String>, at date: Date = Date()) {
+        let rest = retiredOutputs.filter { !cleaned.contains($0.file) || date.timeIntervalSince($0.since) < Self.retirementPeriod }
+        retiredOutputsStored = rest.isEmpty ? nil : rest
+    }
 }
 
 /// Automatic light/dark mode switching (PLAN §15).

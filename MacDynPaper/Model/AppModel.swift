@@ -88,6 +88,7 @@ final class AppModel {
     /// The switch last applied, so that a manual change holds until the next switch.
     @ObservationIgnored private var appliedAppearance: AppearanceSchedule.Transition?
 
+    @ObservationIgnored private var isCleaningCache = false
     @ObservationIgnored private var updateTask: Task<Void, Never>?
     @ObservationIgnored private var settleTask: Task<Void, Never>?
     @ObservationIgnored private var updatePending = false
@@ -109,6 +110,7 @@ final class AppModel {
         scheduler = UpdateScheduler(model: self)
         weather.onChange = { [weak self] in self?.weatherDidChange() }
         cleanUpOutputs()
+        cleanUpWallpaperCache()
         requestUpdate()
         verifyWallpaperWhileSettling()
         updateAppearance()
@@ -463,13 +465,13 @@ final class AppModel {
         switch result {
         case .success(let output):
             let failures = WallpaperApplier.apply(output.url)
-            settings.previousOutputFile = settings.currentOutputFile
-            settings.currentOutputFile = output.url.lastPathComponent
+            settings.setCurrentOutput(output.url.lastPathComponent)
             settings.lastProjection = stamp
             saveSettings()
             lastUpdate = Date()
             lastError = failures.first.map { String(localized: "Could not set the wallpaper: \($0.message)") }
             cleanUpOutputs()
+            cleanUpWallpaperCache()
         case .failure(let error):
             lastError = ErrorText.describe(error)
         }
@@ -521,6 +523,71 @@ final class AppModel {
         let keep = Set([settings.currentOutputFile, settings.previousOutputFile].compactMap { $0 })
         let store = self.store
         Task.detached(priority: .background) { WallpaperUpdater(store: store).cleanOutputs(keeping: keep) }
+    }
+
+    // MARK: - macOS' wallpaper cache (PLAN §19)
+
+    var needsCacheAccess: Bool { settings.cleansWallpaperCache && settings.cacheAccess != .granted }
+
+    func setCleansWallpaperCache(_ enabled: Bool) {
+        settings.cleansWallpaperCache = enabled
+        saveSettings()
+        // The panel is modal: let the switch finish first.
+        if needsCacheAccess { Task { requestCacheAccess() } } else { cleanUpWallpaperCache() }
+    }
+
+    /// Asks once, when the window opens and there is something to clean up. After that, General shows a hint.
+    func offerCacheAccess() {
+        guard needsCacheAccess, settings.cacheAccess == nil, !settings.retiredOutputs.isEmpty,
+              confirmation == nil, alert == nil else { return }
+        settings.cacheAccess = .denied
+        saveSettings()
+        confirmation = ConfirmationInfo(
+            title: String(localized: "Clean up the macOS wallpaper cache?"),
+            message: String(localized: "macOS keeps a large copy of every picture it has shown on the desktop and never deletes it. Over time these can take up many gigabytes. MacDynPaper can delete the copies of its own wallpapers if you allow it once.\n\nThe folder is already chosen in the next window. Just click Allow there."),
+            confirmTitle: String(localized: "Continue"),
+            action: { [weak self] in
+                // After the question has closed.
+                Task { self?.requestCacheAccess() }
+            })
+    }
+
+    /// Choosing the folder in an open panel is what gives the app access, also after a relaunch.
+    func requestCacheAccess() {
+        let folder = WallpaperCacheCleaner.systemDirectory
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.directoryURL = folder
+        panel.message = String(localized: "Click Allow to let MacDynPaper delete the copies of its old wallpapers in this folder.")
+        panel.prompt = String(localized: "Allow")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard url.standardizedFileURL.path == folder.standardizedFileURL.path else {
+            showAlert(String(localized: "Wrong Folder"),
+                      String(localized: "The copies are only in the folder that was chosen at first. Try again without choosing another one."))
+            return
+        }
+        settings.cacheAccess = .granted
+        saveSettings()
+        cleanUpWallpaperCache()
+    }
+
+    /// Deletes the images macOS has cached of outputs that are no longer the wallpaper.
+    private func cleanUpWallpaperCache() {
+        let names = settings.retiredOutputs.map(\.file)
+        guard settings.cleansWallpaperCache, settings.cacheAccess == .granted, !names.isEmpty, !isCleaningCache else { return }
+        isCleaningCache = true
+        let directory = store.outputDirectory
+        Task {
+            let result = await Task.detached(priority: .utility) { try WallpaperCacheCleaner().clean(names, in: directory) }.result
+            isCleaningCache = false
+            switch result {
+            case .success(let result): settings.forgetRetiredOutputs(cleaned: result.cleaned)
+            case .failure(WallpaperCacheCleaner.CleanError.accessDenied): settings.cacheAccess = .denied
+            case .failure: return
+            }
+            saveSettings()
+        }
     }
 
     // MARK: - Projects (PLAN §12)

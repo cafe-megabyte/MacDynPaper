@@ -557,6 +557,7 @@ title follows the selection ("General" or the project name) via scene bridging.
 - Pause / Resume.
 - Open at login.
 - Updates (§18): version, check automatically, install automatically, last check, Check Now.
+- Storage (§19): clean up macOS' wallpaper cache, hint while access is missing.
 - Location: mode picker, inline map with search, coordinates, place name, hint (§11).
 
 **Detail – project:**
@@ -685,7 +686,7 @@ MacDynPaper/                app target
     Location/               LocationProvider, PlaceSearch
     Weather/                WeatherService (loads the weather and keeps it current, §17)
     UI/                     MainView, SidebarView, GeneralView, LocationView, ProjectView,
-                            UpdatesView (§18),
+                            UpdatesView (§18), StorageView (§19),
                             WeatherView (source, station, model, §17),
                             ImageRow, PreviewView (floating preview), SunGlyph,
                             SolarPhase+Text, FileDrop (drop target modifier)
@@ -711,6 +712,7 @@ MacDynPaperKit/             local Swift package
                             HEICBuilder, HEIFPatcher
         Wallpaper/          Projector (incl. PhaseRules), Importer, OriginalTiming,
                             WallpaperUpdater (output files and rotation), WallpaperApplier,
+                            WallpaperCacheCleaner (§19),
                             BundleIcon (light and dark Finder icon, §16)
         Location/           TimeZoneLocation
         Weather/            SkyDimming (weather → felt sun altitude), WeatherSettings,
@@ -728,7 +730,8 @@ MacDynPaperKit/             local Swift package
                             image, written metadata evaluated like macOS),
                             AppearanceTests (light/dark switch times, §15),
                             BundleTests (export, import, damaged bundles, icon, §16),
-                            WeatherTests (darkening model, parsing of the three services, §17)
+                            WeatherTests (darkening model, parsing of the three services, §17),
+                            WallpaperCacheTests (which cache entries go, retired outputs, §19)
     Tests/Fixtures/         SolarSample.heic: 16 desert scenes, 160 × 90, 17 KB, with the sun
                             positions of Apple's Mojave wallpaper (written by `mdp fixture`)
 ```
@@ -918,3 +921,31 @@ result is compressed (ULMO). The layout is written directly as `.DS_Store`, not 
 AppleScript: no permission, no windows, no timing. Finder shows the names below the icons in black
 even in dark mode when a window has a background picture, so they lie on a dune of medium
 brightness. Tested on macOS 27.3.
+
+## 19. macOS' wallpaper cache
+
+**The bug.** The wallpaper agent stores an uncompressed bitmap of every image it has shown, for every
+screen size, in `~/Library/Containers/com.apple.wallpaper.agent/Data/Library/Caches/com.apple.wallpaper.caches/extension-com.apple.wallpaper.extension.image`,
+and never deletes it (FB13536275, fixed in macOS 15.1; back since macOS 26, FB20636593; seen on
+27.3.1). Every output has a new name (§9), on purpose: macOS must take it for a new file. So each one
+leaves up to one bitmap per image, 27 MB each at 3456 × 1944 and 59 MB at 5K.
+
+**Which entries are ours.** An entry is named `<SHA-256 of the image file's path>-<width>-<height>-<image
+index>-<modification date as hex double>.bmp`. `WallpaperCacheCleaner` deletes the entries whose hash
+is that of a *retired* output, and nothing else.
+
+**Retired outputs** (`AppSettings.retiredOutputs`): when an output is set, the one before the previous
+one retires. The list is cleaned at launch and after every update. A cleaned output is forgotten 7
+days after it retired, not at once: a Space or display that still has it can make macOS cache it
+again (seen 5 h after it was replaced). While cleaning is off, no outputs are remembered. Without
+access the list keeps the newest 1000. Entries from before this feature are not known and stay.
+
+**Access.** macOS 27 doesn't ask whether an app may access the container of another one: it refuses and
+shows "Data Access Blocked" for every attempt. So the app doesn't touch the folder until the user has
+chosen it in an open panel, which gives access. `AppSettings.cacheAccess` remembers that; if an
+attempt is refused later, it goes back to denied and there are no more attempts.
+
+**In the app.** A switch in General, on by default. When the window opens and there is something to clean
+up, the app asks once; after that General shows a hint with *Allow Access…*.
+
+Apple doesn't support changing this folder. If macOS deletes old entries itself again, remove this.

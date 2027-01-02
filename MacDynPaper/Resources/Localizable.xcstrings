@@ -241,6 +241,26 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
+          }
+        }
+      }
+    },
+    "Allow Access…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriff erlauben …"
+          }
+        }
+      }
+    },
     "and %lld more" : {
       "localizations" : {
         "de" : {
@@ -501,6 +521,36 @@
         }
       }
     },
+    "Clean up the macOS wallpaper cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrundbild-Cache von macOS aufräumen"
+          }
+        }
+      }
+    },
+    "Clean up the macOS wallpaper cache?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrundbild-Cache von macOS aufräumen?"
+          }
+        }
+      }
+    },
+    "Click Allow to let MacDynPaper delete the copies of its old wallpapers in this folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Erlauben“, damit MacDynPaper die Kopien seiner alten Hintergrundbilder in diesem Ordner löschen darf."
+          }
+        }
+      }
+    },
     "Click an image in the list." : {
       "localizations" : {
         "de" : {
@@ -557,6 +607,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wolken tief %1$@, mittel %2$@, hoch %3$@"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortfahren"
           }
         }
       }
@@ -1211,6 +1271,16 @@
         }
       }
     },
+    "MacDynPaper needs your permission once to delete files in this cache." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacDynPaper braucht einmalig deine Erlaubnis, um in diesem Cache Dateien zu löschen."
+          }
+        }
+      }
+    },
     "macOS asks you to approve the login item." : {
       "localizations" : {
         "de" : {
@@ -1237,6 +1307,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS hat die Änderung nicht angenommen: %@\n\nSteht MacDynPaper in den Systemeinstellungen unter „Allgemein“ > „Anmeldeobjekte & Erweiterungen“, entferne es dort und versuche es erneut."
+          }
+        }
+      }
+    },
+    "macOS keeps a large copy of every picture it has shown on the desktop and never deletes it. MacDynPaper deletes the copies of its own wallpapers that are no longer in use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS behält von jedem Bild, das auf dem Schreibtisch zu sehen war, eine große Kopie und löscht sie nie. MacDynPaper löscht die Kopien seiner eigenen Hintergrundbilder, die nicht mehr gebraucht werden."
+          }
+        }
+      }
+    },
+    "macOS keeps a large copy of every picture it has shown on the desktop and never deletes it. Over time these can take up many gigabytes. MacDynPaper can delete the copies of its own wallpapers if you allow it once.\n\nThe folder is already chosen in the next window. Just click Allow there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS behält von jedem Bild, das auf dem Schreibtisch zu sehen war, eine große Kopie und löscht sie nie. Mit der Zeit können das viele Gigabyte werden. MacDynPaper kann die Kopien seiner eigenen Hintergrundbilder löschen, wenn du es einmal erlaubst.\n\nIm nächsten Fenster ist der Ordner schon ausgewählt. Klicke dort einfach auf „Erlauben“."
           }
         }
       }
@@ -2094,6 +2184,16 @@
         }
       }
     },
+    "Storage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherplatz"
+          }
+        }
+      }
+    },
     "Sun at its highest" : {
       "localizations" : {
         "de" : {
@@ -2190,6 +2290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Erscheinungsbild konnte nicht umgeschaltet werden: %1$@ (%2$lld)"
+          }
+        }
+      }
+    },
+    "The copies are only in the folder that was chosen at first. Try again without choosing another one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopien liegen nur in dem Ordner, der zuerst ausgewählt war. Versuche es noch einmal, ohne einen anderen zu wählen."
           }
         }
       }
@@ -2720,6 +2830,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wäre gerade das Schreibtischbild, wenn dieses Hintergrundbild aktiv wäre."
+          }
+        }
+      }
+    },
+    "Wrong Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falscher Ordner"
           }
         }
       }
