@@ -468,7 +468,8 @@ The master is never patched. Only clones in `Output/` are.
   re-applies if one differs. Not while an update runs, not while paused.
 - A random file name each time, because macOS caches wallpapers by path.
 - Older output files are deleted only after the new one is set, keeping the current and the
-  previous file. The same cleanup runs at startup.
+  previous file. The same cleanup runs at startup, before the first update. It never runs in the
+  background: it would delete an output made in the meantime.
 
 ## 10. Scheduling
 

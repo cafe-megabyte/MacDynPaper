@@ -518,11 +518,11 @@ final class AppModel {
         scheduler?.schedule(at: next)
     }
 
-    /// Keeps the current and the previous output (PLAN §9).
+    /// Keeps the current and the previous output (PLAN §9). Not in the background: an output made
+    /// before the files are deleted would be missing in `keep` and be deleted as well.
     private func cleanUpOutputs() {
         let keep = Set([settings.currentOutputFile, settings.previousOutputFile].compactMap { $0 })
-        let store = self.store
-        Task.detached(priority: .background) { WallpaperUpdater(store: store).cleanOutputs(keeping: keep) }
+        WallpaperUpdater(store: store).cleanOutputs(keeping: keep)
     }
 
     // MARK: - macOS' wallpaper cache (PLAN §19)
